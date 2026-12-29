@@ -1,7 +1,7 @@
 import type { CompanyReport, Filing } from '../pipeline'
 import { plural } from '../pipeline/format'
 import { fyFromStart } from '../pipeline/normalise'
-import { Sources, statusOf } from './common'
+import { Section, Sources, statusOf } from './common'
 
 /**
  * Rewrites a typed financial year to the filed form: with or without "FY", any case, spacing or
@@ -30,41 +30,39 @@ export function searchRows(report: CompanyReport, query: string): Filing[] {
 
 export function Register({ report, query }: { report: CompanyReport; query: string }) {
   const rows = searchRows(report, query)
-  const cell = 'px-3 py-2.5 lg:px-4 lg:py-3'
+  const cell = 'py-1 pr-6 last:pr-0'
+  const head = 'z-10 bg-paper shadow-[inset_0_-1px_0_var(--color-ink)] lg:sticky lg:top-[6.5rem]'
   return (
-    <section id="register" aria-labelledby="register-title" className="flex flex-col gap-4 pb-12 lg:gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div>
-          <h2 id="register-title" className="text-headline-lg-mobile lg:text-headline-lg">Filing register</h2>
-          <p className="mt-1 text-on-surface-variant">Every row in the supplied file and how it was used.</p>
-        </div>
-        <p className="text-label-md text-on-surface-variant tabular-nums">Showing {rows.length} of {plural(report.filings.length, 'row')}</p>
-      </div>
-      <div className="card overflow-x-auto" tabIndex={0} role="region" aria-label="Filing register">
-        <table className="w-full min-w-[44rem] border-collapse text-left">
+    <Section id="register" title="Filing register" note="Every row in the supplied file and how it was used."
+      margin={<span className="tabular-nums">Showing {rows.length} of {plural(report.filings.length, 'row')}</span>}>
+      <p className="mb-2 text-note text-muted md:hidden">Scroll the table sideways to see every column.</p>
+      <div className="overflow-x-auto lg:overflow-visible" tabIndex={0} role="region" aria-label="Filing register">
+        <table className="w-full min-w-[46rem] border-separate border-spacing-0 text-left text-data">
           <thead>
-            <tr className="border-b border-outline-variant bg-surface-container-low">
-              {['Row', 'Filing ID', 'Form', 'Filing date, as written', 'Financial year', 'How it was used'].map((h) => <th key={h} scope="col" className={`${cell} text-label-md text-on-surface-variant`}>{h}</th>)}
+            <tr>
+              {['Filing ID', 'Row', 'Form', 'Filing date, as written', 'Financial year', 'How it was used'].map((h, i) => (
+                <th key={h} scope="col" className={`${cell} ${head} h-10 text-note font-medium text-muted ${i === 0 ? 'max-lg:sticky max-lg:left-0' : ''}`}>{h}</th>
+              ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-outline-variant tabular-nums">
+          <tbody className="[&_td]:border-b [&_td]:border-line">
             {rows.map((f) => {
               const status = statusOf(report, f)
               return (
-                <tr key={f.row}>
-                  <td className={`${cell} text-on-surface-variant`}>{f.row}</td>
-                  <td className={cell}><Sources ids={[f.id]} /></td>
-                  <td className={`${cell} font-medium`}>{f.form}</td>
-                  <td className={`${cell} text-on-surface-variant`}>{f.filed.raw || 'None'}</td>
-                  <td className={`${cell} text-on-surface-variant`}>{f.fyRaw ?? 'Not applicable'}</td>
-                  <td className={cell}><span className={`chip ${status.look}`}>{status.text}</span></td>
+                <tr key={f.row} className="group/row">
+                  <td className={`${cell} bg-paper group-hover/row:bg-wash max-lg:sticky max-lg:left-0`}><Sources ids={[f.id]} /></td>
+                  <td className={`${cell} text-muted tabular-nums group-hover/row:bg-wash`}>{f.row}</td>
+                  <td className={`${cell} font-medium group-hover/row:bg-wash`}>{f.form}</td>
+                  <td className={`${cell} group-hover/row:bg-wash`}>{f.filed.raw || 'None'}</td>
+                  <td className={`${cell} group-hover/row:bg-wash ${f.fyRaw ? '' : 'text-muted'}`}>{f.fyRaw ?? 'Not applicable'}</td>
+                  <td className={`${cell} group-hover/row:bg-wash ${status.look}`}>{status.text}</td>
                 </tr>
               )
             })}
-            {rows.length === 0 && <tr><td colSpan={6} className={`${cell} text-on-surface-variant`}>{report.filings.length ? `No rows match “${query.trim()}”.` : 'There are no filings in this dataset.'}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={6} className="py-5 text-muted">{report.filings.length ? `No rows match “${query.trim()}”.` : 'There are no filings in this dataset.'}</td></tr>}
           </tbody>
         </table>
       </div>
-    </section>
+    </Section>
   )
 }

@@ -28,7 +28,9 @@ No filing ID or company name appears in the pipeline, and a test enforces that.
 
 ## Design
 
-The layout, colours, type and components come from two Google Stitch screens, desktop and mobile, described in [design/README.md](design/README.md). They are built as one responsive page in `src/ui`, with fonts and icons bundled locally. The generated Stitch code is not in this repository, because some of the "source records" typed into it differ from `filings.json`. The [decision log](docs/DECISIONS.md) lists what was changed.
+The page is laid out as an annotated file: every statement has its filings beside it. Each colour has one meaning, so a doubtful figure never looks like a loss. [design/README.md](design/README.md) has the colours, type and layout rules.
+
+An earlier version followed two Google Stitch screens. Their generated code is not in this repository, because some of the "source records" typed into it differ from `filings.json`. The [decision log](docs/DECISIONS.md) lists what was changed.
 
 ## What it does with the difficult records
 

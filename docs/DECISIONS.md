@@ -61,3 +61,17 @@ The first version followed the device's dark mode. The Stitch design is light on
 | Conclusions cite every filing they rest on | A loss count rests on every year checked, a percentage on both years, and a board count on departures as well as appointments |
 | Missing counts read "Not available" | "0 directors" with no director filings would present missing data as zero |
 | Generated Stitch code stays out of the repository | It contains altered copies of 8 records. `design/README.md` keeps the design reference without company data |
+
+## The annotated file redesign
+
+The project owner asked for a redesign based on real reference sites, which were opened and measured before any code changed. The new direction replaces the Stitch look.
+
+| Decision | Reason |
+|---|---|
+| Evidence sits in a margin beside each statement | Tracing a figure to its filing is the point of the product |
+| Profit is in ink, not green | A positive number is not automatically good news |
+| Red is for losses only. Serious points and doubtful units moved to ochre | Before this, a real loss and an uncertain figure looked the same |
+| A fall in revenue is not red | It is a change, not a loss |
+| Four equal number cards became one main figure and two smaller ones | Equal cards gave everything the same weight |
+| No scroll effects, custom cursors or animated counters | They delay reading, and a counter briefly shows false values |
+| Financial pipeline unchanged | The redesign is presentation only |

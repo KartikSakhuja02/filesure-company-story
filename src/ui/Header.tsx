@@ -27,39 +27,34 @@ export function Header({ report, serious, query, onQuery }: { report: CompanyRep
   const current = useCurrentSection()
   const matches = searchRows(report, query).length
   return (
-    <header className="sticky top-0 z-30 border-b border-outline-variant bg-surface-container-lowest">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2.5 lg:h-16 lg:flex-nowrap lg:px-6 lg:py-0">
-        <div className="flex items-center gap-3">
-          <span aria-hidden className="flex size-8 items-center justify-center rounded-sm bg-primary text-title-md font-bold text-on-primary">F</span>
-          <span className="flex items-baseline gap-2">
-            <span className="text-title-md font-bold">FileSure</span>
-            <span className="hidden text-body-sm text-on-surface-variant xl:inline">Company filing story</span>
-          </span>
-        </div>
-        <form role="search" className="relative order-last w-full lg:order-none lg:max-w-md lg:flex-1"
+    <header className="sticky top-0 z-30 border-b border-line bg-paper">
+      <div className="page flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-2.5 lg:h-16 lg:flex-nowrap lg:py-0">
+        <p className="flex items-baseline gap-3">
+          <span className="font-serif text-item">FileSure</span>
+          <span className="hidden text-note text-muted lg:inline">Company filing story</span>
+        </p>
+        <form role="search" className="relative order-last w-full lg:order-none lg:ml-auto lg:max-w-sm"
           onSubmit={(e) => { e.preventDefault(); document.getElementById('register')?.scrollIntoView() }}>
           <label htmlFor="search" className="sr-only">Search the filing register</label>
-          <Search size={17} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-on-surface-variant" />
+          <Search size={16} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
           <input id="search" type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Search by ID, form, year or name"
-            className="w-full rounded-sm border border-outline-variant bg-surface-container-low py-1.5 pr-3 pl-9 placeholder:text-on-surface-variant" />
+            className="h-9 w-full rounded-sm border border-control bg-sheet pr-3 pl-9 text-data placeholder:text-muted" />
           {query.trim() && (
-            <button type="submit" aria-live="polite" className="card absolute inset-x-0 top-full mt-1 px-3 py-2 text-left shadow-md hover:bg-surface-container-low">
+            <button type="submit" aria-live="polite" className="absolute inset-x-0 top-full mt-1 rounded-sm border border-line bg-sheet px-3 py-2.5 text-left text-data shadow-lg hover:bg-wash">
               {matches ? `Show ${plural(matches, 'matching row')} in the register` : 'No matching rows'}
             </button>
           )}
         </form>
-        <button type="button" onClick={() => setExporting(true)} className="inline-flex items-center gap-2 rounded-sm bg-primary px-3.5 py-2 text-label-lg text-on-primary hover:bg-primary/90">
-          <Braces size={16} aria-hidden />Export JSON
-        </button>
+        <button type="button" onClick={() => setExporting(true)} className="button"><Braces size={15} aria-hidden />Export JSON</button>
       </div>
-      <nav aria-label="Sections" className="border-t border-outline-variant bg-surface-container-low">
-        <ul className="mx-auto flex max-w-7xl gap-6 overflow-x-auto px-4 [scrollbar-width:none] lg:px-6">
+      <nav aria-label="Sections">
+        <ul className="page flex gap-6 overflow-x-auto [scrollbar-width:none] lg:gap-8">
           {NAV.map(([id, label]) => (
             <li key={id}>
               <a href={`#${id}`} aria-current={current === id ? 'true' : undefined}
-                className={`inline-flex h-10 items-center gap-1.5 border-b-2 text-label-md whitespace-nowrap ${current === id ? 'border-primary text-on-surface' : 'border-transparent text-on-surface-variant hover:text-on-surface'}`}>
+                className={`inline-flex h-10 items-center gap-1.5 border-b-2 text-data whitespace-nowrap ${current === id ? 'border-ink font-medium text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
                 {label}
-                {id === 'checks' && serious > 0 && <span className="rounded-xs bg-error-container px-1.5 py-0.5 text-label-sm text-on-error-container">{serious}<span className="sr-only"> serious</span></span>}
+                {id === 'checks' && serious > 0 && <span className="font-semibold text-doubt tabular-nums">{serious}<span className="sr-only"> serious</span></span>}
               </a>
             </li>
           ))}

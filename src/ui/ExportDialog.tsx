@@ -33,13 +33,12 @@ export function ExportDialog({ report, open, onClose }: { report: CompanyReport;
     Object.assign(document.createElement('a'), { href: url, download: 'filing-story.json' }).click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
-  const secondary = 'rounded-sm border border-outline-variant bg-surface-container-lowest px-4 py-2 text-label-lg hover:bg-surface-container'
   return (
     <Dialog open={open} wide onClose={() => { setMessage(''); onClose() }} title="Export as JSON" subtitle={`${report.company}. Source rows are unchanged.`}
       footer={<>
-        <span role="status" className="mr-auto text-body-sm text-on-surface-variant">{message}</span>
-        <button type="button" onClick={copy} className={secondary}>Copy</button>
-        <button type="button" onClick={download} className={secondary}>Download</button>
+        <span role="status" className="mr-auto text-note text-muted">{message}</span>
+        <button type="button" onClick={copy} className="button">Copy</button>
+        <button type="button" onClick={download} className="button">Download</button>
       </>}>
       <Code>{json}</Code>
     </Dialog>

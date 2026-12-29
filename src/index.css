@@ -1,47 +1,67 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/source-serif-4";
 @import "@fontsource/spline-sans-mono/500.css";
 
-/* Tokens from the Stitch design system (design/README.md). */
+/* "The annotated file". Each colour has one meaning; see design/README.md. */
 @theme {
   --color-*: initial;
   --color-transparent: transparent;
-  --color-primary: #0f2342; --color-on-primary: #ffffff; --color-primary-container: #e8eef7;
-  --color-secondary: #006a63; --color-secondary-container: #e4f3f1; --color-on-secondary-container: #00504a;
-  --color-tertiary: #9b4500; --color-tertiary-container: #fff3e8; --color-on-tertiary-container: #763300;
-  --color-error: #b91c1c; --color-on-error: #ffffff; --color-error-container: #fdecec; --color-on-error-container: #93000b;
-  --color-surface: #fbf9f4; --color-surface-container-lowest: #ffffff; --color-surface-container-low: #f6f3ec;
-  --color-surface-container: #f0ece3; --color-surface-container-high: #eae5dc;
-  --color-on-surface: #0f2342; --color-on-surface-variant: #4a5568;
-  --color-outline: #717680; --color-outline-variant: #e2dfd7;
+  --color-white: #ffffff;
+  --color-ink: #14213d;            /* text and filed figures, profit included */
+  --color-muted: #4a5568;          /* supporting text */
+  --color-evidence: #00625b;       /* filing IDs and links */
+  --color-evidence-wash: #e3efec;
+  --color-doubt: #8a4b00;          /* uncertain or needs checking */
+  --color-doubt-wash: #fbf0dc;
+  --color-loss: #b42318;           /* negative financial values only */
+  --color-paper: #fbf9f4;
+  --color-sheet: #ffffff;
+  --color-wash: #f3efe6;
+  --color-line: #d9d3c5;
+  --color-control: #857f72;
 
-  --radius-xs: 4px; --radius-sm: 6px; --radius-card: 8px; --radius-lg: 12px;
+  --breakpoint-margin: 75rem;      /* wide enough for the evidence margin */
+  --radius-xs: 2px; --radius-sm: 4px;
   --font-sans: "Inter Variable", sans-serif;
+  --font-serif: "Source Serif 4 Variable", Georgia, serif;
   --font-mono: "Spline Sans Mono", monospace;
 
-  --text-display-lg: 36px; --text-display-lg--line-height: 44px; --text-display-lg--letter-spacing: -0.75px; --text-display-lg--font-weight: 700;
-  --text-display-lg-mobile: 28px; --text-display-lg-mobile--line-height: 34px; --text-display-lg-mobile--letter-spacing: -0.5px; --text-display-lg-mobile--font-weight: 700;
-  --text-headline-lg: 24px; --text-headline-lg--line-height: 32px; --text-headline-lg--letter-spacing: -0.4px; --text-headline-lg--font-weight: 600;
-  --text-headline-lg-mobile: 20px; --text-headline-lg-mobile--line-height: 28px; --text-headline-lg-mobile--letter-spacing: -0.25px; --text-headline-lg-mobile--font-weight: 600;
-  --text-headline-md: 18px; --text-headline-md--line-height: 26px; --text-headline-md--letter-spacing: -0.2px; --text-headline-md--font-weight: 600;
-  --text-title-md: 15px; --text-title-md--line-height: 22px; --text-title-md--letter-spacing: -0.1px; --text-title-md--font-weight: 600;
-  --text-body-lg: 15px; --text-body-lg--line-height: 24px;
-  --text-body-md: 14px; --text-body-md--line-height: 21px;
-  --text-body-sm: 12px; --text-body-sm--line-height: 18px;
-  --text-label-lg: 13px; --text-label-lg--line-height: 18px; --text-label-lg--font-weight: 600;
-  --text-label-md: 12px; --text-label-md--line-height: 16px; --text-label-md--letter-spacing: 0.1px; --text-label-md--font-weight: 500;
-  --text-label-sm: 12px; --text-label-sm--line-height: 14px; --text-label-sm--letter-spacing: 0.3px; --text-label-sm--font-weight: 600;
-  --text-mono-sm: 12px; --text-mono-sm--line-height: 18px; --text-mono-sm--font-weight: 500;
+  --text-name: 36px; --text-name--line-height: 40px; --text-name--letter-spacing: -0.02em; --text-name--font-weight: 600;
+  --text-name-lg: 56px; --text-name-lg--line-height: 60px; --text-name-lg--letter-spacing: -0.025em; --text-name-lg--font-weight: 600;
+  --text-lead: 22px; --text-lead--line-height: 31px; --text-lead--letter-spacing: -0.005em;
+  --text-lead-lg: 28px; --text-lead-lg--line-height: 39px; --text-lead-lg--letter-spacing: -0.01em;
+  --text-section: 26px; --text-section--line-height: 32px; --text-section--letter-spacing: -0.015em; --text-section--font-weight: 600;
+  --text-section-lg: 32px; --text-section-lg--line-height: 38px; --text-section-lg--letter-spacing: -0.02em; --text-section-lg--font-weight: 600;
+  --text-item: 20px; --text-item--line-height: 27px; --text-item--letter-spacing: -0.01em; --text-item--font-weight: 600;
+  --text-figure: 36px; --text-figure--line-height: 42px; --text-figure--letter-spacing: -0.03em; --text-figure--font-weight: 600;
+  --text-figure-lg: 48px; --text-figure-lg--line-height: 54px; --text-figure-lg--letter-spacing: -0.035em; --text-figure-lg--font-weight: 600;
+  --text-second: 24px; --text-second--line-height: 30px; --text-second--letter-spacing: -0.02em; --text-second--font-weight: 600;
+  --text-body: 16px; --text-body--line-height: 26px;
+  --text-data: 14px; --text-data--line-height: 20px;
+  --text-note: 13px; --text-note--line-height: 19px;
+  --text-id: 13px; --text-id--line-height: 18px; --text-id--font-weight: 500;
+
+  --animate-appear: appear 150ms ease-out;
+  @keyframes appear { from { opacity: 0; } }
 }
 
-@utility card { @apply rounded-card border border-outline-variant bg-surface-container-lowest; }
-@utility chip { @apply inline-flex items-center rounded-xs px-2 py-0.5 text-label-sm; }
+/* Text with its evidence beside it. Below 1200px the evidence moves under the text it supports. */
+@utility annotated { @apply grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-3 margin:grid-cols-[minmax(0,1fr)_18.5rem]; }
+@utility page { @apply mx-auto w-full max-w-[78rem] px-4 sm:px-6; }
+@utility button { @apply inline-flex min-h-9 items-center gap-2 rounded-sm border border-control px-3.5 text-data font-medium transition-colors duration-150 hover:bg-wash; }
 
 @layer base {
-  html { color-scheme: light; scroll-behavior: smooth; scroll-padding-top: 9.5rem; }
-  @media (width >= 64rem) { html { scroll-padding-top: 7.5rem; } }
-  body { @apply bg-surface text-body-md text-on-surface antialiased; }
+  html { color-scheme: light; scroll-behavior: smooth; scroll-padding-top: 9.75rem; }
+  @media (width >= 64rem) { html { scroll-padding-top: 8rem; } }
+  body { @apply bg-paper font-sans text-body text-ink antialiased; }
   button, summary { cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  a, button { @apply transition-colors duration-150; }
+  :focus-visible { outline: 2px solid var(--color-evidence); outline-offset: 2px; }
+  ::selection { background: var(--color-evidence-wash); }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; }
+  }
 }
