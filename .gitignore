@@ -1,0 +1,20 @@
+node_modules
+dist
+*.local
+*.log
+
+# Environment files and credentials
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*
+service-account*.json
+secrets*
+
+# Generated design code with altered sample records. Local reference only; see design/README.md
+design/stitch/

@@ -1,0 +1,5 @@
+# Store text with LF everywhere, whatever the local Git setting.
+* text=auto eol=lf
+
+# Source of truth: never convert, so its bytes and SHA-256 survive every commit and clone.
+Filings/filings.json -text
