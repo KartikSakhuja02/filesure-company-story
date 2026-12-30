@@ -7,7 +7,7 @@ import { filedOn, formatDate, formatFiled, formatInr, plural } from '../pipeline
 import { basis, conversion, exclusion, repeated, rowFor, standing, warnings, type Claim } from './claims'
 import { statusOf } from './common'
 import { Code } from './Dialog'
-import { claimNear, useTrail } from './useTrail'
+import { claimNear, film, useTrail } from './useTrail'
 
 interface Evidence {
   report: CompanyReport | null
@@ -77,7 +77,7 @@ export function EvidenceProvider({ report, children }: { report: CompanyReport; 
       if (e.key === 'Escape') { e.preventDefault(); close() }
       if (e.key !== 'Tab') return
       // Tab moves through the header and the panel, and skips the page between them.
-      const stops = [document.querySelector('header')!, box].map((area) => [...area.querySelectorAll<HTMLElement>('button, a[href], input')].filter((x) => x.checkVisibility() && !x.matches(':disabled')))
+      const stops = [film() ?? document.querySelector('header')!, box].map((area) => [...area.querySelectorAll<HTMLElement>('button, a[href], input')].filter((x) => x.checkVisibility() && !x.matches(':disabled')))
       const [header, own] = stops as [HTMLElement[], HTMLElement[]]
       const now = document.activeElement
       const [ends, starts] = e.shiftKey ? [[header[0], own[0]], [own.at(-1), header.at(-1)]] : [[header.at(-1), own.at(-1)], [own[0], header[0]]]
@@ -107,7 +107,7 @@ export function EvidenceProvider({ report, children }: { report: CompanyReport; 
   return (
     <EvidenceContext value={value}>
       {children}
-      <svg aria-hidden className="pointer-events-none fixed inset-0 z-20 size-full overflow-visible">
+      <svg aria-hidden data-trail className="pointer-events-none fixed inset-0 z-20 size-full overflow-visible">
         {/* Pale over the green opening, green over the page below it. useTrail.ts moves the change to where the opening ends. */}
         <linearGradient id="trail" gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={0} y2={1}><stop stopColor="var(--color-evidence-pale)" /><stop offset={1} stopColor="var(--color-evidence)" /></linearGradient>
         <path ref={path} pathLength={1} strokeDasharray="1 1" fill="none" stroke="url(#trail)" strokeWidth={1.5} />

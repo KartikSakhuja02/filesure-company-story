@@ -4,7 +4,7 @@ import type { CompanyReport } from '../pipeline'
 import { plural } from '../pipeline/format'
 import { plainClaim } from './claims'
 import { useEvidence } from './EvidencePanel'
-import { countText, filedId, markText, type FilingLink, type FilingMark, type FilingRecord } from './filings'
+import { filedId, markText, type FilingLink, type FilingMark, type FilingRecord } from './filings'
 
 /** The most extra strokes drawn for repeated rows. The word beside them gives the real number. */
 const MOST_STROKES = 3
@@ -12,9 +12,10 @@ const MOST_STROKES = 3
 /**
  * Every filing as a mark, evenly spaced in filing order. Marks have a least width, so a long record, or a
  * narrow screen, scrolls sideways instead of shrinking them. It then stops only at whole marks. Each calendar
- * year leads to the same year in the timeline.
+ * year leads to the same year in the timeline. Only the IDs that matter at a glance are printed: the latest filing and any in
+ * doubt. The others appear when a mark is pointed at, focused or opened.
  */
-export function FilingStrip({ report, record }: { report: CompanyReport; record: FilingRecord }) {
+export function FilingStrip({ report, record, latest }: { report: CompanyReport; record: FilingRecord; latest: string | null }) {
   const { marks, years, links } = record
   const { show, active } = useEvidence()
   const box = useRef<HTMLDivElement>(null)
@@ -84,7 +85,7 @@ export function FilingStrip({ report, record }: { report: CompanyReport; record:
     const i = marks.indexOf(m)
     const text = markText(report, m)
     return (
-      <li key={m.id} data-mark={m.id} data-claim-area data-look={m.look} data-accounts={m.accounts || undefined} data-crowded={(m.word && marks[i - 1]?.word) || undefined} style={{ '--i': i } as CSSProperties}>
+      <li key={m.id} data-mark={m.id} data-claim-area data-look={m.look} data-accounts={m.accounts || undefined} data-named={m.look === 'doubt' || m.id === latest || undefined} data-crowded={(m.word && marks[i - 1]?.word) || undefined} style={{ '--i': i } as CSSProperties}>
         <button type="button" tabIndex={i === stop ? 0 : -1} aria-haspopup="dialog" aria-label={`Open filing ${m.id}. ${text}`} data-active={active === m.id || undefined}
           onClick={(e) => { setStop(i); show(plainClaim(report, 'Filing', `${m.event.title}. ${m.event.detail}`.replace(/\.\.$/, '.'), [m.id]), m.id, e.currentTarget) }}
           onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setAbout(i) }} onBlur={() => setAbout(null)}
@@ -114,10 +115,10 @@ export function FilingStrip({ report, record }: { report: CompanyReport; record:
       {/* A fixed height, whatever it says, so describing a filing never moves the marks. The evidence panel has the full text. */}
       <div data-about>
         <p data-counts className={`text-data tabular-nums ${pointed ? 'line-clamp-2 lg:line-clamp-1' : ''}`}>
-          {pointed ? <><span className="font-mono text-id text-evidence">{pointed.id}</span> {markText(report, pointed)}</> : countText(record.counts)}
+          {pointed ? <><span className="font-mono text-id text-evidence">{pointed.id}</span> {markText(report, pointed)}</> : `${plural(record.counts.filings, 'filing')}, in the order they were filed`}
         </p>
         <p className={`flex items-baseline gap-x-3 text-note whitespace-nowrap text-muted sm:gap-x-4 ${pointed ? 'max-xl:hidden' : ''}`}>
-          <span><Key tall />Accounts</span><span><Key />Other filings</span><span><span className="max-sm:hidden">Evenly spaced in filing order. </span>Height is not an amount.</span>
+          <span><Key tall />Tall marks are accounts. Height is not an amount.</span>
         </p>
       </div>
 
@@ -146,7 +147,7 @@ export function FilingStrip({ report, record }: { report: CompanyReport; record:
       </div>
       <div className={`mt-1 flex items-center justify-between gap-3 ${scrolls ? '' : 'sm:hidden'}`}>
         {scrolls && <button type="button" className="button min-h-11 pl-2" disabled={ends.start} onClick={() => page(-1)}><ChevronLeft size={18} aria-hidden />Earlier</button>}
-        <p className={`text-note text-balance text-muted ${scrolls ? 'text-center' : ''}`}><span className="sm:hidden">Evenly spaced in filing order</span><span className="max-sm:hidden">Scroll for all {marks.length}</span></p>
+        {scrolls && <p className="text-center text-note text-balance text-muted">Scroll for all {marks.length}</p>}
         {scrolls && <button type="button" className="button min-h-11 pr-2" disabled={ends.end} onClick={() => page(1)}>Later<ChevronRight size={18} aria-hidden /></button>}
       </div>
       {/* Outside the part that scrolls, so a note is always whole. The bracket in the strip marks the same two filings. */}

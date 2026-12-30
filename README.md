@@ -1,8 +1,8 @@
-# Filing story: Tarangini Packaging Private Limited
+# FileSure: every company has a story
 
-A single-page app that turns the supplied `Filings/filings.json` into a readable account of a company, for CAs, lawyers and business owners. Each figure and statement links to the filings behind it, and anything the records leave in doubt is marked. The source file says the company and its figures are made up, and the page says so too.
+A single-page app that turns a company's filings into a short financial report and an animated story, for CAs, lawyers and business owners. Each figure and statement links to the filings behind it, and anything the records leave in doubt is marked.
 
-The page opens with that sample. **Upload JSON** in the header builds the same story for another company's file.
+It starts with no company. Choose a filings JSON file, or **Explore sample company** for the supplied `Filings/filings.json` (Tarangini Packaging Private Limited). That file says the company and its figures are made up, and the report says so too.
 
 ![The opening and charts at 1440 px](design/screenshots/desktop-1440.png)
 
@@ -19,17 +19,17 @@ npm run build      # types, then a production build in dist/
 npm run preview    # serve that build
 ```
 
-`npm test` needs Git. The browser tests also need an installed Chrome or Edge, and are reported as skipped without one. Set `BROWSER_PATH` if yours is somewhere unusual.
+`npm test` needs Git. The tests of the real recording play it in real time, so they run last, on their own. The browser tests also need an installed Chrome or Edge, and are reported as skipped without one. Set `BROWSER_PATH` if yours is somewhere unusual.
 
 ## How it works
 
 ```
-bundled filings.json ─┐
-                      ├─> validate -> normalise -> reconcile -> derive -> check -> narrate -> CompanyReport -> React
-uploaded file ────────┘
+sample, on request ─┐                                                                                 ┌─> report
+                    ├─> validate -> normalise -> reconcile -> derive -> check -> narrate -> CompanyReport ─┤
+chosen file ────────┘                                                                                 └─> scenes -> film
 ```
 
-`src/pipeline` is a pure function: the same file always gives the same report. React only displays the result. The sample and an uploaded file both go through `analyseText()`, so there is one set of rules. The supplied file is bundled as it is and never changed.
+`src/pipeline` is a pure function: the same file always gives the same report. React only displays the result. The sample and an uploaded file both go through `analyseText()`, so there is one set of rules. The supplied file is shipped as it is, fetched only when someone asks for the sample, and never changed.
 
 | Step | File | Job |
 |---|---|---|
@@ -44,11 +44,36 @@ A calculated figure carries the IDs of its source filings, or the reason it is u
 
 The interface is in `src/ui`. `claims.ts` works out what each filing contributes to a statement, and `EvidencePanel.tsx` shows it beside that statement, with the original record.
 
-## Using another company's file
+## The report
 
-1. Choose **Upload JSON** in the header, then choose a file or drop one in. **Download sample JSON** in the same dialog gives the supplied file to work from.
-2. The whole page is rebuilt for the new company: title, opening, charts, findings, timeline, people, register, search and export. It is labelled "Uploaded data" with the file's name.
-3. **Restore sample company**, under the header or in the dialog, brings the sample back. So does refreshing the page.
+It is meant to be understood quickly, so the first view holds one conclusion, the latest revenue and profit with their years, and the most important doubt. Below that come the charts, a line for each filing year, and each serious finding as a headline with its effect. The yearly table, individual records, explanations, full written account, people and register open on request. Links and search open whatever they lead to.
+
+## The story
+
+**Play the story** shows the same report as a short film in the browser. Nothing is rendered in advance, and there is no video file, sound or outside service.
+
+- `src/story/scenes.ts` is a pure function from `CompanyReport` to a list of scenes. It chooses scenes from what the record holds and calculates no figures of its own. A company with a doubtful year, one with only losses and one with no accounts each get different scenes. A record with too little in it gets no story, and the page says why.
+- `src/story/thread.ts` is the one line that runs through every scene: a rule on the first document, the zero line, revenue, the ring round a doubtful figure, and the line the filings stand on.
+- `src/story/Stage.tsx` draws one moment from a scene and a time. `Film.tsx` keeps the time and the controls, and loads only when asked for.
+
+**Narration** is off until someone turns it on, beside Play or in the player. It tells the same facts in plainer words, one short line at a time, and those lines become the captions.
+
+- `scenes.ts` writes the lines with each scene, from the same report values. `spoken.ts` turns "₹96.4 lakh in 2017–18" into words a voice can read. Filing IDs are never read out.
+- The bundled sample has a recording, `src/story/narration/sample-voice.m4a`, made with the Kokoro voice model. It is fetched only when narration is turned on. `track.ts` uses it only if the sample's SHA-256 and every recorded line still match, never by company name. The recording leaves out two facts, a dip and a missing year, so the player writes them under the caption.
+- Any other company is read by the device's own English voice, India's if there is one. Only a voice that reports itself as local is used, so nothing about the company is sent anywhere. How it sounds depends on the device.
+- With no such voice, or if it fails or is blocked, the player says so and goes on with captions.
+
+The sound sets the pace: the recording's clock moves the picture, and with a device voice each scene waits for its last line and its drawing. After a pause the recording resumes exactly, and a device voice repeats the line it was in.
+
+Each line names the sources for what it says, which open beside the story and pause it. A question about a loss and a later profit cites both years' accounts. With reduced motion, scenes are shown finished, the reader moves on when ready, and **Listen** reads out one scene. Keys: space or K to pause, left and right for scenes, M for narration, Escape to close.
+
+Some techniques (paper that overshoots as it lands, a two-pass highlighter, a line that draws itself, one fixed horizon) were learned from [claude-animation-skills](https://github.com/artemnovitckii/claude-animation-skills) (MIT). The drawings and code here are original.
+
+## Using a company's file
+
+1. Choose a file on the first page, or drop one anywhere on it. **Download sample JSON** gives the supplied file to work from.
+2. The report and story are built for that company alone, labelled "Uploaded data" with the file's name.
+3. **Change file** replaces it, or opens the sample. **Start over** goes back to the first page, and so does refreshing.
 
 **Privacy.** The file is read and analysed in the browser. It is not sent anywhere or saved, and the page forgets it on refresh. The app has no server.
 
@@ -77,12 +102,12 @@ Dates are `YYYY-MM-DD` or `DD/MM/YYYY`. Any mix of forms will do, and the list m
 
 **What is checked.** There are two levels:
 
-- *The file cannot be used:* not valid JSON, no company name, no list of filings, or over a limit. The dialog says why, and the company on the page stays.
+- *The file cannot be used:* not valid JSON, no company name, no list of filings, or over a limit. The page says why. A company already open stays.
 - *Some rows have problems:* a missing figure, unknown form, unreadable date or unrecognised unit. The story is built from the rest. Those rows are listed with the reason, and nothing is filled in.
 
 **Limits.** 1 MB, 500 filings, and accounts spanning up to 60 financial years. The size is checked before the file is read. The other two keep the page responsive, and catch a mistyped year that would add decades of empty ones.
 
-The code is in `src/upload.ts` (reading and limits), `src/ui/UploadDialog.tsx` (the dialog) and `src/App.tsx` (which company is shown). Changing company gives the report a new React `key`, so no search, filter, year or open panel is left from the last one.
+The code is in `src/upload.ts` (reading and limits), `src/ui/FileChooser.tsx` (shared by the first page and the dialog) and `src/App.tsx` (which company is shown). Changing company gives the report a new React `key`, so no search, filter, year or open panel is left from the last one.
 
 ## How difficult records are handled
 
@@ -109,7 +134,10 @@ The examples are from the sample. The rules apply to any file.
 - Directors, shareholders and loans are as recorded in these filings, not confirmed as current.
 - One company is shown at a time. Only this JSON format is read.
 - A record near the 500-filing limit takes about 2 seconds to appear on a desktop, and could take 10 on a slow phone.
-- The JavaScript is one bundle of about 262 kB gzipped.
+- The main JavaScript is one bundle of about 273 kB gzipped. The film adds about 14 kB when it is first wanted, and the recording 653 kB if narration is turned on.
+- The film and its narration have been checked in Chrome on Windows only, not on a real phone, in Safari or with a screen reader.
+- On a very busy computer the voice can take several seconds to start. The picture waits for it, and says so. After 15 seconds without sound the story goes on with captions, and offers to try again.
+- The recording is matched with a browser feature that needs https or localhost. Elsewhere the sample is read by the device's voice.
 
 ## Further reading
 

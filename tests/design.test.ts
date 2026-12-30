@@ -1,12 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import App from '../src/App'
-import { analyse } from '../src/pipeline'
 import { accounts, company } from './helpers'
+import { page } from './page'
 
-const page = (input: unknown) => renderToStaticMarkup(createElement(App, { result: analyse(input) }))
 /** Text of the elements that carry a colour class. */
 const coloured = (html: string, name: string) =>
   [...html.matchAll(/<(\w+)[^>]*class="([^"]*)"[^>]*>([^<]*)/g)].filter((m) => m[2]!.split(/\s+/).includes(name)).map((m) => m[3]!.trim()).filter(Boolean)
@@ -32,7 +28,7 @@ describe('each colour has one meaning', () => {
 })
 
 it('gives every story point its evidence', () => {
-  const story = real.slice(real.indexOf('id="story"'), real.indexOf('id="checks"'))
+  const story = real.slice(real.indexOf('id="story"'), real.indexOf('id="people"'))
   const points = story.split('<h3').slice(1)
   expect(points).toHaveLength(5)
   for (const p of points) expect(p).toMatch(/aria-label="Open filing \w+"/)

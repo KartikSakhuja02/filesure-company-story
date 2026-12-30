@@ -21,7 +21,7 @@ export function mainCaveat(r: CompanyReport): Caveat | null {
     const others = suspects.slice(0, -1).map((x) => x.fy)
     return {
       finding, id: y.filing.id, heading: 'Unit requires verification', label: `Revenue as filed, FY ${y.fy}`, value: formatInr(y.revenue.value),
-      text: `Its declared unit, ${y.filing.revenue!.unit}, is suspected to be wrong. The value is excluded from trusted growth calculations.${others.length ? ` The same applies to FY ${joinList(others)}.` : ''}`,
+      text: `The filing says ${y.filing.revenue!.unit}, which may be wrong. It is left out of growth.${others.length ? ` The same applies to FY ${joinList(others)}.` : ''}`,
     }
   }
   const first = r.findings.find(isSerious)

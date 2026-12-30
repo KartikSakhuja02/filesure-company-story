@@ -1,10 +1,12 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { CalculationUse, CompanyReport, Filing, Finding, Status } from '../pipeline'
 import { calculationUse } from '../pipeline/derive'
 import { filedOn } from '../pipeline/format'
 import { rowFor, type Claim } from './claims'
 import { useEvidence } from './EvidencePanel'
 import { useDrawOnce } from './motion'
+import { useReveal } from './reveal'
 
 /** The thin rule above a section. It is drawn as it comes into view. The heading below it never waits. */
 function Rule() {
@@ -12,21 +14,28 @@ function Rule() {
   return <span ref={ref} aria-hidden data-rule={draw} className="absolute inset-x-0 -top-px h-px before:block before:h-full before:bg-ink" />
 }
 
-export function Section({ id, title, note, margin, className = '', children }: { id: string; title: string; note: string; margin?: ReactNode; className?: string; children: ReactNode }) {
+/** `folds` closes a section at first. Its heading opens it, and so does any link, search or story that leads into it. */
+export function Section({ id, title, note, margin, folds, className = '', children }: { id: string; title: string; note: string; margin?: ReactNode; folds?: boolean; className?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(!folds)
+  useReveal((to) => !!folds && to === id, () => setOpen(true))
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={`relative border-t border-transparent pt-6 lg:pt-8 ${className}`}>
       <Rule />
-      <div className="annotated mb-8 lg:mb-10">
+      <div className={`${folds ? '' : 'annotated'} ${open ? 'mb-8 lg:mb-10' : ''}`}>
         <div>
-          <h2 id={`${id}-title`} className="font-serif text-section lg:text-section-lg">{title}</h2>
-          <p className="mt-2 max-w-[62ch] text-pretty text-muted">{note}</p>
+          <h2 id={`${id}-title`} tabIndex={folds ? undefined : -1} data-landing className={`font-serif ${folds ? 'text-second' : 'text-section lg:text-section-lg'}`}>
+            {folds ? <button type="button" data-folds aria-expanded={open} aria-controls={`${id}-body`} onClick={() => setOpen(!open)} className="touch flex min-h-11 w-full items-center justify-between gap-4 text-left underline decoration-transparent underline-offset-4 hover:decoration-control">{title}<Chevron open={open} /></button> : title}
+          </h2>
+          <p className={`max-w-[62ch] text-pretty text-muted ${folds ? 'text-data' : 'mt-2'}`}>{note}</p>
         </div>
-        {margin && <div className="self-end text-note text-muted">{margin}</div>}
+        {margin && open && <div className="self-end text-note text-muted margin:justify-self-end">{margin}</div>}
       </div>
-      {children}
+      {folds ? <div id={`${id}-body`} hidden={!open}>{children}</div> : children}
     </section>
   )
 }
+
+export const Chevron = ({ open, size = 20 }: { open: boolean; size?: number }) => <ChevronDown size={size} aria-hidden className={`shrink-0 text-muted transition-transform duration-(--time-open) ${open ? 'rotate-180' : ''}`} />
 
 function IdButton({ id, claim, children }: { id: string; claim: Claim; children?: ReactNode }) {
   const { show, active } = useEvidence()

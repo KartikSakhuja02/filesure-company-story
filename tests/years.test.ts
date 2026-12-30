@@ -1,13 +1,10 @@
 import { readFileSync } from 'node:fs'
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import App from '../src/App'
-import { analyse } from '../src/pipeline'
 import { formatInr } from '../src/pipeline/format'
 import { clearSpot, moneyScale, roomFor, shownTicks } from '../src/ui/ticks'
 import { countRelated, fySpan, relationTo, revenueChange, whereFiled } from '../src/ui/years'
 import { accounts, company, reportFor } from './helpers'
+import { page } from './page'
 
 const input = JSON.parse(readFileSync('Filings/filings.json', 'utf8'))
 const r = reportFor(input)
@@ -76,7 +73,7 @@ describe('revenue change', () => {
     expect(r.years.every((y) => ![revenueChange(r, y.fy).shown?.from, revenueChange(r, y.fy).shown?.to].includes('2023-24'))).toBe(true)
   })
   it('shows the same on the page', () => {
-    const html = renderToStaticMarkup(createElement(App, { result: analyse(input) }))
+    const html = page(input)
     expect(html).not.toContain('423.9%')
     expect(html).toContain('may be a part-year')
   })
@@ -84,7 +81,7 @@ describe('revenue change', () => {
 
 describe('the year picker', () => {
   const picker = (data: unknown) => {
-    const html = renderToStaticMarkup(createElement(App, { result: analyse(data) }))
+    const html = page(data)
     return html.slice(html.indexOf('<fieldset'), html.indexOf('</fieldset>'))
   }
   it('is one labelled group of radio buttons, with a way back to all years', () => {

@@ -19,7 +19,7 @@ const AFFECTS = { calculations: 'Affects the figures', timeline: 'Affects the ti
 export function Findings({ report }: { report: CompanyReport }) {
   const { findings } = report
   const [moved, setMoved] = useState(false)
-  const [open, setOpen] = useState(() => new Set(findings.filter((f) => f.severity === 'critical').map((f) => f.key)))
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const [all, setAll] = useState(false)
   const shown = all ? findings : findings.filter(isSerious)
   const serious = findings.filter(isSerious).length, rest = findings.length - serious
@@ -51,7 +51,7 @@ export function Findings({ report }: { report: CompanyReport }) {
   }, [findings])
 
   return (
-    <Section id="checks" title="Needs checking" note={findings.length === 0 ? 'Inconsistencies found by comparing the filings with each other. This is not a judgement of the company.' : `${count}. Found by comparing the filings with each other. Nothing has been corrected.`}
+    <Section id="checks" title="Findings" note={findings.length === 0 ? 'Inconsistencies found by comparing the filings with each other. This is not a judgement of the company.' : `${count}. Nothing has been corrected.`}
       margin={rest > 0 && (
         <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="button text-ink">
           {all ? 'Show serious points only' : `Show ${rest} less serious points`}
@@ -62,7 +62,7 @@ export function Findings({ report }: { report: CompanyReport }) {
         {shown.map((f, i) => {
           const isOpen = open.has(f.key)
           return (
-            <li key={f.key} id={`finding-${f.key}`} data-claim-area className="annotated !gap-y-0 pb-3 margin:pb-0">
+            <li key={f.key} id={`finding-${f.key}`} data-claim-area>
               <div>
                 <h3>
                   <button type="button" aria-expanded={isOpen} aria-controls={`body-${f.key}`} className="group grid w-full grid-cols-[1.75rem_minmax(0,1fr)_1.25rem] items-start gap-x-3 pt-5 pb-3 text-left md:grid-cols-[2rem_5.5rem_minmax(0,1fr)_1.25rem] margin:pb-5"
@@ -71,7 +71,8 @@ export function Findings({ report }: { report: CompanyReport }) {
                     <span className="max-md:col-start-2 max-md:row-start-2 max-md:mt-2 md:pt-0.5"><span className={`inline-block rounded-xs px-2 py-0.5 text-note font-semibold ${LOOK[f.severity].look}`}>{LOOK[f.severity].label}</span></span>
                     <span className="max-md:col-start-2 max-md:row-start-1">
                       <span className="block font-serif text-item text-balance underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-control group-active:decoration-ink"><span data-claim>{f.title}</span></span>
-                      <span className="mt-1 block text-note text-muted">{f.certainty === 'suspected' ? 'Suspected, not proven.' : 'Confirmed in the source.'} {AFFECTS[f.affects]}.</span>
+                      <span data-impact className="mt-1 block max-w-[72ch] text-data text-pretty">{f.matters ?? `${AFFECTS[f.affects]}.`}</span>
+                      {f.certainty === 'suspected' && <span className="mt-0.5 block text-note text-doubt">Suspected, not proven.</span>}
                     </span>
                     <ChevronDown size={20} aria-hidden className={`mt-1 text-muted transition-transform duration-(--time-open) max-md:col-start-3 max-md:row-start-1 ${isOpen ? 'rotate-180' : ''}`} />
                   </button>
@@ -81,15 +82,15 @@ export function Findings({ report }: { report: CompanyReport }) {
                   <div className="flex max-w-[calc(66ch+10rem)] flex-col gap-4 pb-4 pl-10 text-data md:pl-[9rem] margin:pb-7">
                     <p className="text-body text-pretty"><Prose text={f.detail} /></p>
                     <dl className="grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-3 sm:grid-cols-[8.5rem_minmax(0,1fr)] [&>dt]:font-semibold sm:[&>dt]:font-medium sm:[&>dt]:text-muted max-sm:[&>dd]:-mt-3">
-                      {f.matters && <><dt>Why it matters</dt><dd>{f.matters}</dd></>}
                       {f.notEstablished && <><dt>Still uncertain</dt><dd>{f.notEstablished}</dd></>}
                       <dt>How it was handled</dt><dd>{f.treatment}</dd>
+                      <dt>Standing</dt><dd>{f.certainty === 'suspected' ? 'Suspected, not proven.' : 'Confirmed in the source.'} {AFFECTS[f.affects]}.</dd>
                     </dl>
+                    <Evidence claim={findingClaim(report, f)} />
                     {f.originals.length > 0 && <SourceRows finding={f} />}
                   </div>
                 </div></div>
               </div>
-              <div className="pl-10 md:pl-[9rem] margin:py-4 margin:pl-0"><Evidence claim={findingClaim(report, f)} /></div>
             </li>
           )
         })}

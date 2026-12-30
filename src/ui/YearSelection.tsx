@@ -54,18 +54,11 @@ export function YearPicker({ years, aligned }: { years: YearFigures[]; aligned: 
 
 const show = (m: Metric) => (m.ok ? formatInr(m.value) : 'Not available')
 
-/** Years that need care when reading the charts, each with its filings. */
+/** Years that need care when reading the charts. Choosing one shows the reason in full, with its filings. */
 function yearNotes(report: CompanyReport) {
   return report.years.flatMap((y) => {
-    const older = superseded(report, y.fy)
-    const finding = report.findings.find((f) => f.key === `unit-${y.fy}` || f.key === `gap-${y.fy}` || (older.length > 0 && f.key.startsWith('revised-') && f.filingIds.includes(older.at(-1)!.id)))
-    const text = y.state === 'gap' ? 'No accounts carry this label. Missing data, not zero.'
-      : y.state === 'suspect' ? `${show(y.revenue)} revenue and ${show(y.profit)} profit, as filed. The unit needs checking, so neither is used in growth.`
-        : y.state === 'conflict' ? 'Its accounts disagree, so none is used.' : y.state === 'unusable' ? 'Its amounts cannot be used.'
-          : older.length ? `Revised accounts are used. The original${older.length > 1 ? 's are' : ' is'} kept.` : ''
-    if (!text) return []
-    const claim = y.state === 'gap' && finding ? findingClaim(report, finding) : yearClaim(y, older)
-    return [{ y, text, claim, finding }]
+    const text = STATE[y.state] ?? (superseded(report, y.fy).length ? 'revised' : '')
+    return text ? [{ y, text }] : []
   })
 }
 const superseded = (r: CompanyReport, fy: string) => r.filings.filter((f) => f.kind === 'accounts' && f.fy === fy && f.status === 'superseded')
@@ -78,19 +71,17 @@ export function YearDetail({ report }: { report: CompanyReport }) {
   if (!y) {
     const notes = yearNotes(report), more = notes.length - 3
     return (
-      <div data-year-detail className={frame}>
-        <h3 className="font-serif text-item">All years</h3>
-        <p className="mt-1 max-w-[90ch] text-data text-muted">Choose a year above to see its figures and mark its filings across the page.{notes.length > 0 && ' Read these with care:'}</p>
-        <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-3 sm:grid-cols-3">
-          {notes.slice(0, 3).map(({ y: x, text, claim, finding }) => (
-            <li key={x.fy} data-claim-area>
-              <button type="button" onClick={() => choose(x.fy)} className="touch min-h-8 text-data font-semibold underline decoration-control underline-offset-4 hover:decoration-ink">FY {x.fy}</button>
-              <p data-claim className={`text-data text-pretty ${x.state === 'suspect' ? 'text-doubt' : 'text-muted'}`}>{text}</p>
-              <p className="flex flex-wrap items-center gap-x-3"><Sources claim={claim} />{finding && <PointLink finding={finding}>See this point</PointLink>}</p>
-            </li>
-          ))}
-        </ul>
-        {more > 0 && <p className="mt-2 text-note text-muted">{more} more {more === 1 ? 'year' : 'years'} in the table below.</p>}
+      <div data-year-detail className="mt-4 border-t border-line pt-3">
+        <h3 className="sr-only">All years</h3>
+        <p className="text-data text-muted">Choose a year to see its figures and filings.{notes.length > 0 && ' Read with care:'}</p>
+        {notes.length > 0 && (
+          <ul className="flex flex-wrap gap-x-6">
+            {notes.slice(0, 3).map(({ y: x, text }) => (
+              <li key={x.fy}><button type="button" onClick={() => choose(x.fy)} className="touch min-h-8 text-left text-data"><span className="font-semibold underline decoration-control underline-offset-4">FY {x.fy}</span> <span className={x.state === 'suspect' ? 'text-doubt' : 'text-muted'}>{text}</span></button></li>
+            ))}
+            {more > 0 && <li className="py-1.5 text-data text-muted">and {more} more</li>}
+          </ul>
+        )}
       </div>
     )
   }

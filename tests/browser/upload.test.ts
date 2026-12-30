@@ -8,7 +8,7 @@ import { exportReport } from '../../src/ui/ExportDialog'
 import * as companies from '../companies'
 import { reportFor } from '../helpers'
 import { browserPath, pause, until } from './browser'
-import { checkReferences, useSite } from './site'
+import { checkReferences, openAll, useSite } from './site'
 
 const sampleText = readFileSync('Filings/filings.json', 'utf8')
 const sample = analyseText(sampleText)
@@ -26,7 +26,7 @@ const onDisk = (name: string, content: unknown) => {
 
 type Page = Awaited<ReturnType<ReturnType<typeof useSite>['open']>>
 const dialog = `document.querySelector('dialog:modal')`
-const opener = `document.querySelector('header button[aria-label="Upload JSON"]')`
+const opener = `document.querySelector('header button[aria-label="Change file"]')`
 const button = (words: string) => `[...document.querySelectorAll('button')].filter((b) => b.checkVisibility()).find((b) => b.textContent.trim() === '${words}')`
 const name = `document.querySelector('h1').textContent`
 
@@ -35,6 +35,12 @@ async function choose(page: Page, ...files: string[]) {
   const { root } = await page.send('DOM.getDocument')
   const { nodeId } = await page.send('DOM.querySelector', { nodeId: root.nodeId, selector: 'dialog[open] input[type=file]' })
   await page.send('DOM.setFileInputFiles', { nodeId, files })
+}
+/** The sample is one click away in the same dialog that takes another file. */
+async function restore(page: Page) {
+  await page.click(opener)
+  await until('the dialog', () => page.run(`!!${dialog}`))
+  await page.click(button('Open sample company'))
 }
 async function upload(page: Page, file: string, input: { company: string }) {
   await choose(page, file)
@@ -49,7 +55,7 @@ describe.skipIf(!browserPath)('uploading a company', () => {
     const page = await site.open(width, height)
     const { run } = page
     expect(await run(name)).toBe(sample.report.company)
-    expect(await run(`document.querySelector('.board').textContent`)).toContain('Sample data.')
+    expect(await run(`document.querySelector('.board').textContent`)).toContain('Sample data')
     const header = await run(`document.querySelector('header').offsetHeight`)
     const first = await run('document.title')
 
@@ -57,12 +63,13 @@ describe.skipIf(!browserPath)('uploading a company', () => {
     await run(`location.hash = '#timeline'; document.querySelector('#figures input[type=radio]').click()`)
     await run(`(() => { const s = document.querySelector('#search'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(s, '${sampleIds[0]}'); s.dispatchEvent(new Event('input', { bubbles: true })) })()`)
     await until('the search', () => run(`${rows}.length === 1`))
+    await run(openAll)
     await run(`document.querySelector('#register tbody button').click()`)
     await until('the evidence', () => run(`document.querySelector('dialog.evidence').open`))
 
     await upload(page, onDisk(`nilgiri-${width}.json`, companies.growing), companies.growing)
     const text = await run<string>(`document.body.innerText + [...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' ')`)
-    for (const old of [...sampleIds, sample.report.company, sample.report.sourceNote!, 'Sample data.']) expect(text).not.toContain(old)
+    for (const old of [...sampleIds, sample.report.company, sample.report.sourceNote!, 'Sample data']) expect(text).not.toContain(old)
     expect(text).toContain(`Uploaded data · nilgiri-${width}.json`)
     expect(await run('document.title')).toMatch(/^Nilgiri Tea Exports/)
     expect(await run(rows)).toEqual(companies.growing.filings.map((f) => f.id))
@@ -77,8 +84,7 @@ describe.skipIf(!browserPath)('uploading a company', () => {
     expect(references).toBeGreaterThan(0)
     expect(await run(`[...document.querySelectorAll('#figures input[type=radio]')].map((r) => r.value + r.closest('label').textContent).join(' ')`)).toMatch(/2018-19[^]*2022-23/)
 
-    await run(`${button('Restore sample company')}.scrollIntoView({ block: 'center' })`)
-    await page.click(button('Restore sample company'))
+    await restore(page)
     await until('the sample', () => run(`${name} === ${JSON.stringify(sample.report.company)}`))
     expect(await run('document.title')).toBe(first)
     expect(await run(`document.body.innerText`)).not.toMatch(/NT-\d|Nilgiri|Uploaded data/)
@@ -177,8 +183,10 @@ describe.skipIf(!browserPath)('uploading a company', () => {
     await pause(300)
     expect(await run(`[...sent, ...performance.getEntriesByType('resource').map((r) => r.name)]`)).toEqual([])
     expect(await run(`Promise.all([indexedDB.databases(), caches.keys()]).then(([d, c]) => [localStorage.length, sessionStorage.length, d.length, c.length, document.cookie, location.pathname + location.search + location.hash, JSON.stringify(history.state)])`)).toEqual([0, 0, 0, 0, '', '/', 'null'])
-    await page.load()
-    expect(await run(name)).toBe(sample.report.company)
+    // Arriving again starts from nothing: neither the file nor the sample.
+    await run(`location.reload()`)
+    await until('the first page', () => run(`document.querySelector('h1')?.id === 'start'`))
+    expect(await run(`document.body.innerText`)).not.toMatch(/Nilgiri|NT-/)
   }, 30_000)
 
   it.concurrent('hands back the sample unchanged, and exports the company shown', async () => {
@@ -206,7 +214,7 @@ describe.skipIf(!browserPath)('uploading a company', () => {
     expect(String(await got('nilgiri-tea-exports-limited-analysis.json'))).toBe(report(companies.growing))
     await page.press('Escape')
     await until('closing', () => run(`!${dialog}`))
-    await page.click(button('Restore sample company'))
+    await restore(page)
     await until('the sample', () => run(`${name} === ${JSON.stringify(sample.report.company)}`))
     await save()
     expect(String(await got('tarangini-packaging-private-limited-analysis.json'))).toBe(exportReport(sample.report))

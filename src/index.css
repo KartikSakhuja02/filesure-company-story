@@ -109,16 +109,16 @@
 }
 /* Lines a filing ID up with the text above it, past its own padding. */
 [data-fact] .sources { margin-inline: -6px; }
-[data-fact="profit"] { order: 1; margin-top: 0.125rem; }
+[data-fact="revenue"] { margin-top: 0.875rem; }
+[data-fact="profit"] { margin-top: 0.125rem; }
 [data-fact="caveat"] {
-  order: 2; margin-top: 0.5rem; padding-top: 0.375rem; border-top: 2px solid var(--color-doubt);
+  margin-top: 0.5rem; padding-top: 0.375rem; border-top: 2px solid var(--color-doubt);
   h2 { font-size: 1rem; line-height: 1.5rem; font-weight: 600; color: var(--color-doubt); }
 }
 /* On a phone each amount shares a line with its name, so the main facts fit on the first screen. */
 @media (width < 40rem) {
   [data-fact="profit"], [data-fact="caveat"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; align-items: baseline; > * { grid-column: 1 / -1; } > :is(dt, h2) { grid-column: 1; } > :is([data-second], [data-value]) { grid-area: 1 / 2; } }
 }
-[data-fact="conclusion"] { order: 3; margin-top: 0.5rem; }
 [data-record] { margin-top: 0.625rem; padding-top: 0.625rem; border-top: 1px solid var(--color-line); }
 
 /* Worked out once for the whole strip, not again for every mark. With hundreds of filings that is most of the cost of drawing it. */
@@ -139,6 +139,8 @@
   @media (pointer: coarse) { --year: 2.75rem; }
 }
 [data-least] { position: absolute; visibility: hidden; width: var(--need); }
+/* An ID in doubt, and the latest one, are always printed. The rest answer to a pointer, focus or a tap. */
+[data-mark]:not([data-named]) > button:not(:hover, :focus-visible, [data-active]) [data-id] { visibility: hidden; }
 /* What a filing is, or how to read the strip. Two lines, or one where there is room. */
 [data-about] { height: 2.5rem; overflow: hidden; @media (width >= 64rem) { height: 1.25rem; display: flex; justify-content: space-between; column-gap: 2.5rem; } }
 [data-scroller] { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-left: 4px; scrollbar-width: thin; scrollbar-color: var(--color-control) transparent; padding: 3px 0 0.125rem 4px; margin-left: -4px; }
@@ -200,8 +202,8 @@ html:has(dialog.evidence[open]) [data-hang-line] { opacity: 0.25; }
 @media (40rem <= width < 64rem) {
   [data-facts] { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 2.5rem; }
   [data-fact="revenue"] { --share: 33cqi; }
-  [data-fact="caveat"] { grid-area: 1 / 2 / span 2; margin-top: 0; align-self: start; }
-  [data-fact="conclusion"] { grid-column: 1 / -1; margin-top: 1rem; }
+  [data-fact="caveat"] { grid-area: 2 / 2 / span 2; margin-top: 1.25rem; align-self: start; }
+  [data-fact="conclusion"] { grid-column: 1 / -1; }
   [data-fact="profit"] { margin-top: 0.5rem; }
   [data-strip] { --tall: 4rem; }
 }
@@ -215,6 +217,37 @@ html:has(dialog.evidence[open]) [data-hang-line] { opacity: 0.25; }
   [data-fact="revenue"] { grid-area: 1 / 3; --share: 25cqi; margin-top: clamp(1.5rem, 22vh - 8.75rem, 4.5rem); padding-top: 0.5rem; text-align: right; }
   [data-fact="profit"] { grid-area: 2 / 3; margin-top: 0.5rem; text-align: right; display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: baseline; > [data-note] { grid-column: 1 / -1; } }
   [data-fact]:is([data-fact="revenue"], [data-fact="profit"]) [data-note] { justify-content: flex-end; }
+}
+
+/* The first page. The sheet's last rule runs off the paper and becomes the line the filings stand on. */
+[data-start-grid] { display: grid; gap: 1.5rem; margin-top: clamp(1rem, 4vh, 3rem); }
+[data-start-words] {
+  h1 { font: 420 clamp(2.75rem, 12.2vw, 4.5rem) / 1 var(--font-serif); letter-spacing: -0.035em; margin-left: -0.03em; }
+  > p { margin-top: 0.875rem; }
+}
+[data-sheet] {
+  --color-ink: #14213d; --color-muted: #4a5568; --color-evidence: #00625b; --color-evidence-wash: #e3efec; --color-line: #d9d3c5; --color-control: #857f72; --color-doubt: #8a4b00; --color-doubt-wash: #fbf0dc;
+  position: relative; background: #fbf9f4; color: var(--color-ink); padding: 1.25rem 1.25rem 2.75rem; box-shadow: 0 18px 40px rgb(0 0 0 / 0.25);
+  &[data-over] { outline: 3px dashed var(--color-evidence-pale); outline-offset: 6px; }
+  /* The rule, then its way down off the sheet. What passes the line is behind the drawing. */
+  &::before { content: ""; position: absolute; left: 1.25rem; right: 2.5rem; bottom: 1.5rem; height: 3px; background: var(--color-evidence); transform-origin: left; }
+  &::after { content: ""; position: absolute; right: 2.5rem; top: calc(100% - 1.5rem - 3px); width: 3px; height: 100vh; background: linear-gradient(var(--color-evidence) calc(1.5rem + 3px), var(--color-evidence-pale) calc(1.5rem + 3px)); transform-origin: top; }
+}
+[data-start-line] {
+  --marks: clamp(2.5rem, 9vh, 6rem); position: relative; background: #0c3a35; margin-top: calc(var(--marks) + 1.5rem); padding-bottom: calc(1.75rem + env(safe-area-inset-bottom));
+  > [data-thread] { position: absolute; left: 0; right: 0; bottom: calc(1.75rem + env(safe-area-inset-bottom)); height: 3px; background: var(--color-evidence-pale); transform-origin: right; }
+}
+[data-start-marks] {
+  display: flex; align-items: flex-end; justify-content: space-between; height: var(--marks); margin-top: calc(var(--marks) * -1);
+  i { width: clamp(4px, 0.8vw, 11px); height: 50%; background: var(--color-evidence-pale); }
+  i[data-size="2"] { height: 100%; }
+  i[data-size="3"] { height: 100%; width: clamp(8px, 1.2vw, 17px); border: 2px solid #f2b25c; background: repeating-linear-gradient(135deg, #f2b25c 0 1.5px, transparent 1.5px 5px); }
+}
+@media (width >= 64rem) {
+  [data-start-grid] { grid-template-columns: minmax(0, 1.25fr) minmax(26rem, 1fr); gap: 4rem; align-items: start; margin-top: 9vh; }
+  [data-start-line] { --marks: 19vh; }
+  [data-start-words] { h1 { font-size: clamp(4.5rem, 7.6vw, 8.25rem); } > p { margin-top: 1.75rem; } }
+  [data-sheet] { padding: 2rem 2rem 3.75rem; &::before { left: 2rem; right: 4rem; bottom: 2rem; } &::after { right: 4rem; top: calc(100% - 2rem - 3px); background: linear-gradient(var(--color-evidence) calc(2rem + 3px), var(--color-evidence-pale) calc(2rem + 3px)); } }
 }
 
 /* The evidence panel. dock.ts picks a side, or the bottom sheet. It sits under the page header, never over it. */
@@ -232,6 +265,8 @@ dialog.evidence:is([data-dock="right"], [data-dock="left"]) { top: var(--below-h
 dialog.evidence[data-dock="right"] { --away: translateX(100%); right: 0; left: auto; border-left: 1.5px solid var(--color-evidence); }
 dialog.evidence[data-dock="left"] { --away: translateX(-100%); left: 0; right: auto; border-right: 1.5px solid var(--color-evidence); }
 dialog.evidence[open] { display: flex; transform: none; }
+/* Over the story, which covers the page. */
+html:has([data-film]) :is(dialog.evidence, svg[data-trail]) { z-index: 60; }
 @starting-style { dialog.evidence[open] { transform: var(--away); } }
 
 /* Drawing. Lines and shapes are drawn once, when first seen. Text, values and links are in view from the start and never fade. */
@@ -258,6 +293,12 @@ dialog.evidence[open] { display: flex; transform: none; }
     [data-claim-area] > div > :not(:first-child) { animation: settle 300ms var(--ease-file) calc(var(--i) * 80ms) backwards; }
   }
 
+  /* The first page: along the rule, off the sheet, and out as the line, where the marks land. */
+  [data-sheet]::before { animation: rule 300ms var(--ease-file) 120ms backwards; }
+  [data-sheet]::after { animation: grow 420ms var(--ease-file) 400ms backwards; }
+  [data-start-line] > [data-thread] { animation: rule 700ms var(--ease-file) 620ms backwards; }
+  [data-start-marks] > i { animation: grow 320ms var(--ease-file) calc(1250ms - var(--i) * 45ms) backwards; transform-origin: bottom; }
+
   /* The opening, finished within 600ms: the line is drawn, the marks settle on it in filing order, then the two facts are joined to theirs. */
   [data-opening] {
     [data-baseline] { animation: rule 340ms var(--ease-file) backwards; transform-origin: left; }
@@ -282,10 +323,10 @@ dialog.evidence[open] { display: flex; transform: none; }
 @layer base {
   :root { --time-open: 220ms; --time-panel: 360ms; }
   /* The page holds still behind an open window. The padding replaces the scrollbar, so nothing jumps sideways. */
-  html:has(dialog[open]) { overflow: hidden; }
-  html:has(dialog[open]) body { padding-right: var(--scrollbar, 0px); }
+  html:has(dialog[open], [data-film]) { overflow: hidden; }
+  html:has(dialog[open], [data-film]) body { padding-right: var(--scrollbar, 0px); }
   /* Full-width colour still reaches the edge. */
-  html:has(dialog[open]) :is(#root > header, .board) { margin-right: calc(var(--scrollbar, 0px) * -1); padding-right: var(--scrollbar, 0px); }
+  html:has(dialog[open], [data-film]) :is(header.sticky, main .board) { margin-right: calc(var(--scrollbar, 0px) * -1); padding-right: var(--scrollbar, 0px); }
   [data-claim] { text-decoration: underline 1px transparent; text-underline-offset: 0.28em; transition: text-decoration-color 200ms; }
   [data-traced] { text-decoration-color: color-mix(in srgb, var(--color-evidence) 45%, transparent); }
   /* The height of the page header: two rows, then one where there is room. */

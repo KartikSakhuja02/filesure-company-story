@@ -1,33 +1,41 @@
-import { ArrowRight } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { ArrowRight, Play } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import type { CompanyReport } from '../pipeline'
 import { trusted, withProfit } from '../pipeline/derive'
-import { filedRange, formatInr, formatPct, plural } from '../pipeline/format'
+import { formatInr, formatPct, plural } from '../pipeline/format'
 import { isSerious } from '../pipeline/story'
-import { changeClaim, findingClaim, profitClaim, profitName, revenueClaim } from './claims'
+import { pace } from '../story/narration/pace'
+import type { Narration } from '../story/narration/useNarration'
+import { lengthInWords, type Story } from '../story/scenes'
+import { findingClaim, profitClaim, profitName, revenueClaim } from './claims'
 import { GroupedSources, PointLink, Prose, Sources } from './common'
 import { filingRecord } from './filings'
 import { FilingStrip } from './FilingStrip'
 import { hangLines, type Hang } from './hang'
 import { legalName, longestLine } from './names'
+import { NarrationSwitch } from './NarrationSwitch'
 import { amountParts, mainCaveat } from './caveat'
 import { openingConclusion } from './conclusion'
-import { revenueChange } from './years'
 
 /**
- * The company, its filings and the facts that hang from them. The facts come first in the page, so a phone or a
- * screen reader meets them before the whole record. On wide screens the strip is drawn above them.
+ * The company, its filings and the facts that hang from them. The conclusion comes first in the page, then the figures, so a
+ * phone or a screen reader meets them before the whole record. On wide screens the strip is drawn above them.
  */
-export function Opening({ report: r, file, onRestore }: { report: CompanyReport; file: string | null; onRestore: () => void }) {
+export function Opening({ report: r, file, story, opener, narration, failed, onPlay, onWarm, onChange, onStartOver }: {
+  report: CompanyReport; file: string | null; story: Story; opener: RefObject<HTMLButtonElement | null>; narration: Narration; failed: boolean
+  onPlay: () => void; onWarm: () => void; onChange: () => void; onStartOver: () => void
+}) {
   // Accounts can give one figure and not the other, so each has its own latest year. Where one was never usable, it points to the year of the other.
   const [lastRevenue, lastProfit] = [trusted(r.years).at(-1), withProfit(r.years).at(-1)]
   const [revenueYear, profitYear] = [lastRevenue ?? lastProfit, lastProfit ?? lastRevenue]
-  const change = (revenueYear && revenueChange(r, revenueYear.fy).shown) ?? undefined
   const serious = r.findings.filter(isSerious).length
   const conclusion = openingConclusion(r)
   const caveat = mainCaveat(r)
   const record = useMemo(() => filingRecord(r), [r])
   const name = legalName(r.company)
+  const source = narration.on ? narration.source : null
+  const length = story.ok ? `${source?.kind === 'device' ? 'about ' : ''}${lengthInWords(pace(story.scenes, source).reduce((a, b) => a + b, 0))}` : ''
+  const note = `The file states: “${r.sourceNote}”`
   // The lines of the opening are drawn once per visit, in under 600ms. Every word and figure is there from the first frame.
   const [opening, setOpening] = useState(true)
   useEffect(() => { const end = setTimeout(() => setOpening(false), 700); return () => clearTimeout(end) }, [])
@@ -40,19 +48,15 @@ export function Opening({ report: r, file, onRestore }: { report: CompanyReport;
   const margin = profitYear?.margin.ok ? `${formatPct(profitYear.margin.value, false)} of ${profitYear === revenueYear ? '' : `FY ${profitYear.fy} `}revenue` : undefined
 
   return (
-    <section aria-labelledby="company" data-opening={opening || undefined} className="board">
+    <section id="overview" aria-labelledby="company" data-opening={opening || undefined} className="board">
       <div ref={area} className="wide relative">
         <div data-cover>
           <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-b border-line pb-2 text-note sm:pb-3 sm:text-data">
-            {file === null
-              ? r.sourceNote && <p role="note"><strong className="font-semibold">Sample data.</strong> The source file states: “{r.sourceNote}”</p>
-              : (
-                <div data-source className="flex min-w-0 flex-wrap items-baseline gap-x-4">
-                  <p role="note" className="min-w-0"><strong className="font-semibold">Uploaded data</strong> · <span className="wrap-anywhere">{file}</span>{r.sourceNote && <span className="line-clamp-2">The file states: “{r.sourceNote}”</span>}</p>
-                  <button type="button" onClick={onRestore} className="touch min-h-6 font-medium text-evidence underline decoration-evidence/50 underline-offset-4 hover:decoration-evidence">Restore sample company</button>
-                </div>
-              )}
-            <p className="text-muted tabular-nums max-sm:hidden">{filedRange(r.firstFiled, r.lastFiled)} {r.firstFiled && <span className="max-lg:hidden">(filing dates)</span>}</p>
+            <p role="note" className="min-w-0 flex-1 basis-32"><strong className="font-semibold">{file === null ? 'Sample data' : 'Uploaded data'}</strong>{file !== null && <> · <span className="wrap-anywhere">{file}</span></>}{r.sourceNote && <span className="max-sm:hidden">. {note}</span>}</p>
+            <p data-source className="flex gap-x-5">
+              <button type="button" onClick={onChange} aria-haspopup="dialog" className={`${quiet} sm:hidden`}>Change file</button>
+              <button type="button" onClick={onStartOver} className={quiet}>Start over</button>
+            </p>
           </div>
 
           <h1 id="company" tabIndex={-1} data-landing style={{ '--one': longestLine(r.company, 1), '--two': longestLine(r.company, 2), '--three': longestLine(r.company, 3) } as CSSProperties}>
@@ -60,13 +64,27 @@ export function Opening({ report: r, file, onRestore }: { report: CompanyReport;
           </h1>
 
           <div data-facts>
+            <div data-fact="conclusion" data-claim-area>
+              {conclusion && <p data-claim className="font-serif text-conclusion text-pretty"><Prose text={conclusion.lead} /></p>}
+              {conclusion?.rest && <p data-claim className="mt-1.5 leading-6 text-pretty lg:mt-3">{conclusion.rest}</p>}
+              <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-1 lg:mt-5">
+                {story.ok
+                  ? <span className="flex flex-wrap items-center gap-2"><button ref={opener} type="button" onClick={onPlay} onPointerEnter={onWarm} onFocus={onWarm} data-play aria-haspopup="dialog" className="button min-h-12 border-ink bg-ink px-4 text-body font-semibold text-on-evidence hover:bg-white active:bg-evidence sm:px-5"><Play size={18} fill="currentColor" aria-hidden />Play the story<span className="font-normal tabular-nums">{length}</span></button><NarrationSwitch on={narration.on} onTurn={(on) => { onWarm(); narration.turn(on) }} /></span>
+                  : <p data-no-story className="text-data text-muted">{story.reason}</p>}
+                {serious > 0 && <a href="#checks" className="touch inline-flex min-h-11 items-center gap-1.5 font-medium text-doubt underline decoration-doubt/50 underline-offset-4 hover:decoration-doubt">Review {plural(serious, 'important finding')}<ArrowRight size={16} aria-hidden /></a>}
+              </div>
+              <p role="status" data-narration-note className="text-data">{narration.note}</p>
+              <p role="alert" className="text-data">{failed && 'The story could not be loaded. The report is complete without it. Press Play to try again.'}</p>
+              {conclusion && serious === 0 && <p className="mt-1 text-data text-muted">No serious inconsistencies were found between these filings.</p>}
+              {conclusion && <p className="lg:mt-1"><GroupedSources claim={conclusion.claim} /></p>}
+            </div>
+
             <dl data-headline>
               <div data-fact="revenue" data-hang="latest" data-claim-area>
                 <dt>{revenueYear ? `Revenue, FY ${revenueYear.fy}` : 'Revenue'}</dt>
                 <dd data-figure style={{ '--digits': revenue.number.length } as CSSProperties}><span data-claim>{revenue.number}{revenue.scale && <small> {revenue.scale}</small>}</span></dd>
                 <dd data-note>
-                  {change?.revenuePct.ok && <span>{formatPct(change.revenuePct.value)} <span className="max-sm:hidden">over {plural(change.years, 'year')}, </span>from FY {change.from}</span>}
-                  {revenueYear && <Sources claim={{ ...revenueClaim(revenueYear, change), working: change && changeClaim(r.years, change).working }} />}
+                  {revenueYear && <Sources claim={revenueClaim(revenueYear)} />}
                 </dd>
               </div>
               <Fact name="profit" label={profitYear ? `${profitName(profitYear)} as filed, FY ${profitYear.fy}` : 'Profit as filed'} value={profitYear?.profit.ok ? formatInr(profitYear.profit.value) : 'Not available'}
@@ -84,21 +102,10 @@ export function Opening({ report: r, file, onRestore }: { report: CompanyReport;
                 <p className="flex flex-wrap items-center gap-x-4 sm:mt-1"><Sources claim={findingClaim(r, caveat.finding)} only={caveat.id ? [caveat.id] : undefined} /><PointLink finding={caveat.finding}>Why it is flagged</PointLink></p>
               </div>
             )}
-
-            {conclusion && (
-              <div data-fact="conclusion" data-claim-area>
-                <p data-claim className="font-serif text-conclusion text-pretty"><Prose text={conclusion.lead} /></p>
-                {conclusion.rest && <p data-claim className="mt-1.5 leading-6 text-pretty lg:mt-3">{conclusion.rest}</p>}
-                <p className="flex flex-wrap items-center gap-x-6 sm:mt-1 lg:mt-3">
-                  {serious > 0 ? <a href="#checks" className="touch inline-flex min-h-8 items-center gap-1.5 font-medium text-doubt underline decoration-doubt/50 underline-offset-4 hover:decoration-doubt">Review {plural(serious, 'important finding')}<ArrowRight size={16} aria-hidden /></a>
-                    : <span className="text-data text-muted">No serious inconsistencies were found between these filings.</span>}
-                  <GroupedSources claim={conclusion.claim} />
-                </p>
-              </div>
-            )}
           </div>
 
-          <div data-record><FilingStrip report={r} record={record} /></div>
+          <div data-record><FilingStrip report={r} record={record} latest={from} /></div>
+          {r.sourceNote && <p role="note" className="mt-3 text-note text-muted sm:hidden">{note}</p>}
         </div>
 
         <svg aria-hidden data-hang-lines className="pointer-events-none absolute inset-0 size-full max-lg:hidden">
@@ -109,6 +116,8 @@ export function Opening({ report: r, file, onRestore }: { report: CompanyReport;
     </section>
   )
 }
+
+const quiet = 'touch min-h-6 font-medium text-evidence underline decoration-evidence/50 underline-offset-4 hover:decoration-evidence'
 
 function Fact({ name, label, value, note, loss, children }: { name: string; label: string; value: string; note?: string; loss?: boolean; children: ReactNode }) {
   return (

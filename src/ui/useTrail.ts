@@ -4,7 +4,9 @@ import { cannotShareRoom, dockFor, scrollNeeded, sheetHeight, sideLine, type Rec
 
 const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-const headerBottom = () => document.querySelector('header')?.getBoundingClientRect().bottom ?? 0
+/** While the story plays it covers the page, so its own bar and words stand in for the page's. */
+export const film = () => document.querySelector<HTMLElement>('[data-film]')
+const headerBottom = () => (film()?.querySelector('[data-film-bar]') ?? document.querySelector('header'))?.getBoundingClientRect().bottom ?? 0
 
 /** The bottom of what can be seen. An on-screen keyboard covers the page without resizing it. Zooming in is not a keyboard. */
 const floor = () => (visualViewport && Math.abs(visualViewport.scale - 1) < 0.01 ? Math.min(innerHeight, visualViewport.offsetTop + visualViewport.height) : innerHeight)
@@ -27,7 +29,7 @@ function lines(claim: HTMLElement[]): DOMRect[] {
 /** Everything on the page for the line to avoid, measured from the top of the page: other text, and lines it could be mistaken for. */
 function otherText(claim: HTMLElement[]): Rect[] {
   const found: Rect[] = []
-  const walker = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT)
+  const walker = document.createTreeWalker(film() ?? document.querySelector('main')!, NodeFilter.SHOW_TEXT)
   const range = document.createRange()
   while (walker.nextNode()) {
     const node = walker.currentNode
@@ -79,18 +81,23 @@ export function useTrail({ open, visit, id, claim, panel, path }: {
     traced.forEach((e) => e.setAttribute('data-traced', ''))
     const putBack = showCells(traced)
 
+    const story = film(), size = () => ({ viewport: innerWidth, rem: parseFloat(getComputedStyle(document.documentElement).fontSize) })
     const place = () => {
+      // The story's words are the full width of the screen. They wrap to leave a side free, so the picture stays in view.
+      const beside = story && dockFor({ ...size(), left: 0, right: 0 })
+      story?.style.setProperty('--beside', beside?.dock === 'right' ? `${beside.width}px` : '0px')
       const text = lines(traced)
       if (!text.length) return
       const at = edges(text)
-      const { dock, width } = dockFor({ viewport: innerWidth, rem: parseFloat(getComputedStyle(document.documentElement).fontSize), left: at.left, right: at.right })
+      const { dock, width } = dockFor({ ...size(), left: at.left, right: at.right })
       box.dataset.dock = dock
       box.style.setProperty('--panel-width', `${width}px`)
       box.style.setProperty('--below-header', `${headerBottom()}px`)
       const bottom = floor()
       const safe = parseFloat(getComputedStyle(box).getPropertyValue('--safe-bottom')) || 0
       const space = { room: bottom - headerBottom(), claim: at.bottom - at.top, safe }
-      const alone = dock === 'sheet' && cannotShareRoom(space)
+      // The story's words are at the foot of the screen, where the sheet would be. The panel repeats them instead.
+      const alone = dock === 'sheet' && (!!film() || cannotShareRoom(space))
       box.toggleAttribute('data-alone', alone)
       box.style.setProperty('--sheet-height', `${alone ? space.room : sheetHeight({ view: bottom, ...space })}px`)
       box.style.setProperty('--keyboard', `${innerHeight - bottom}px`)
@@ -100,7 +107,7 @@ export function useTrail({ open, visit, id, claim, panel, path }: {
       // Room to lift a claim at the very end of the page above the sheet.
       document.body.style.paddingBottom = covered ? `${covered}px` : ''
       // The page holds still while someone types in the search box, though the keyboard has just taken half the screen.
-      if (alone || document.activeElement?.matches('input')) return
+      if (alone || film() || document.activeElement?.matches('input')) return
       const top = scrollNeeded(at, headerBottom() + 8, innerHeight - covered - 12)
       if (top) scrollBy({ top })
     }
@@ -112,6 +119,7 @@ export function useTrail({ open, visit, id, claim, panel, path }: {
       visualViewport?.removeEventListener('resize', place)
       traced.forEach((e) => e.removeAttribute('data-traced'))
       document.body.style.paddingBottom = ''
+      story?.style.removeProperty('--beside')
       putBack()
     }
   }, [open, visit, claim, panel])

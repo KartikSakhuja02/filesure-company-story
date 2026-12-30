@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { longWords } from '../helpers'
 import { browserPath, until } from './browser'
-import { useSite } from './site'
+import { openAll, useSite } from './site'
 
 const widths = [[360, 640], [390, 844], [768, 1024], [1440, 900]] as const
 const fits = 'document.documentElement.scrollWidth <= document.documentElement.clientWidth'
@@ -34,10 +34,9 @@ describe.skipIf(!browserPath).each([[32, 48], [112, 160]])('IDs of %i and names 
   const input = longWords(idLength, nameLength), site = useSite(input)
   it.concurrent.each(widths)('stay whole and inside the page at %i by %i', async (width, height) => {
     const page = await site.open(width, height)
+    await page.run(openAll)
     const { run } = page
     // Everything that starts closed is opened, so nothing can hide a problem.
-    await run(`(() => { [...document.querySelectorAll('button')].find((b) => /less serious/.test(b.textContent))?.click() })()`)
-    await run(`document.querySelectorAll('#checks [aria-expanded="false"][aria-controls^="body-"]').forEach((b) => b.click())`)
     await run(`document.querySelectorAll('#checks [aria-expanded="false"][aria-controls^="rows-"]').forEach((b) => b.click())`)
     expect(await run(fits)).toBe(true)
     expect(await run(inspect)).toEqual([])
@@ -63,6 +62,7 @@ describe.skipIf(!browserPath)('the supplied record', () => {
 
   it.concurrent.each(widths)('keeps the link to the current section in view at %i by %i', async (width, height) => {
     const { run } = await site.open(width, height)
+    await run(openAll)
     for (const id of ['register', 'story', 'people', 'figures', 'checks']) {
       await run(`document.getElementById('${id}').scrollIntoView({ behavior: 'instant' })`)
       await until(id, () => run(`${link}?.hash === '#${id}'`))
@@ -95,7 +95,9 @@ describe.skipIf(!browserPath)('the supplied record', () => {
   it.concurrent.each(widths)('keeps source rows closed until asked for at %i by %i', async (width, height) => {
     const { run, press } = await site.open(width, height)
     const button = `document.querySelector('#checks [aria-controls^="rows-"]')`, rows = `document.getElementById(${button}.getAttribute('aria-controls'))`
-    expect(await run(`document.querySelector('#checks [aria-controls^="body-"]').getAttribute('aria-expanded')`)).toBe('true')
+    // The finding itself starts closed. Opening it does not open its rows.
+    expect(await run(`document.querySelector('#checks [aria-controls^="body-"]').getAttribute('aria-expanded')`)).toBe('false')
+    await run(`document.querySelector('#checks [aria-controls^="body-"]').click()`)
     expect(await run(`${button}.textContent + ' ' + ${button}.getAttribute('aria-expanded') + ' ' + ${rows}.checkVisibility()`)).toBe('View original source rows (3) false false')
     await run(`${button}.focus()`)
     await press('Enter')

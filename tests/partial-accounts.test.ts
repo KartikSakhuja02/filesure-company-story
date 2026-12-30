@@ -1,14 +1,10 @@
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import App from '../src/App'
-import { analyse } from '../src/pipeline'
 import { conversion, profitClaim, rowFor, yearClaim } from '../src/ui/claims'
 import { exportReport } from '../src/ui/ExportDialog'
 import { lossAfterRevenue, profitOnly, revenueAfterProfit, revenueOnly } from './companies'
 import { accounts, company, reportFor, year } from './helpers'
+import { page } from './page'
 
-const page = (input: unknown) => renderToStaticMarkup(createElement(App, { result: analyse(input) }))
 const plain = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 /** One figure in the opening: its words, and the filings its evidence buttons open. */
 function fact(input: unknown, name: 'revenue' | 'profit') {
@@ -37,9 +33,9 @@ describe('accounts that give only one of revenue and profit', () => {
   })
   it('shows the latest profit beside later revenue, and says which revenue its margin is of', () => {
     const [revenue, profit] = [fact(revenueAfterProfit, 'revenue'), fact(revenueAfterProfit, 'profit')]
-    expect(revenue.text).toMatch(/Revenue, FY 2023-24 ₹1.8 crore \+20.0%/)
+    expect(revenue.text).toMatch(/Revenue, FY 2023-24 ₹1.8 crore/)
     expect(profit.text).toMatch(/Profit as filed, FY 2022-23 ₹5 lakh 3.3% of FY 2022-23 revenue/)
-    expect([revenue.sources, profit.sources]).toEqual([['R2023', 'R2022'], ['R2022']])
+    expect([revenue.sources, profit.sources]).toEqual([['R2023'], ['R2022']])
     expect(plain(page(revenueAfterProfit))).toContain('no loss in the only year with a usable profit figure')
   })
   it('shows revenue when no profit was filed', () => {

@@ -41,6 +41,19 @@ All three are bundled locally. The opening sets the serif in its display cut, an
 - `src/ui/filings.ts` holds what each mark means.
 - An ID over 16 characters takes more lines, not a wider mark.
 
+## The first page
+
+One sheet of paper on ledger green takes the file. Its last rule runs off the paper and becomes the line that filings stand on. The marks there are only a drawing and stand for no company.
+
+## The story
+
+- One line runs from scene to scene and is never redrawn as something separate. The zero line stays at the same height in every scene except those that need room for losses.
+- Paper is a filed document, with its own fields. Green is the record. Ochre is only ever doubt, and red only ever a loss.
+- Words are whole from their first frame. Figures appear once and never count up.
+- One amount has one length: revenue, profit and loss share a scale. A year with no usable figure is a hatched gap that no line crosses.
+- While narrated, the caption is the line being heard. What the voice leaves out is written smaller below it.
+- Phones held upright have their own arrangement, not a smaller copy of the wide one.
+
 ## Layout
 
 - From 1200 px, evidence sits in a margin on the right. Below that it moves under the text it supports.
@@ -62,12 +75,18 @@ The first interface followed two Google Stitch screens. Their generated code con
 
 ## Screenshots
 
-Taken from the production build reading the supplied `filings.json`. Each of the first three joins two or three screens of the same page.
+Taken from the production build with the sample open.
 
 | Desktop, 1440 px | Tablet, 768 px | Mobile, 390 px |
 |---|---|---|
 | ![Desktop](screenshots/desktop-1440.png) | ![Tablet](screenshots/tablet-768.png) | ![Mobile](screenshots/mobile-390.png) |
 
-A statement in the story with its evidence open, at 1440 px:
+The first page, and three moments of the story:
 
-![Evidence panel](screenshots/evidence-1440.png)
+![First page](screenshots/start-1440.png)
+
+![The first loss](screenshots/story-loss-1440.png)
+
+![A figure in doubt, with its evidence open](screenshots/evidence-1440.png)
+
+![The latest accounts](screenshots/story-latest-1440.png)

@@ -267,8 +267,8 @@ describe.skipIf(!browserPath)('charts and year selection in a real browser', () 
     // The original of a revised year keeps its values and its record.
     await run(`${radio(6)}.click()`)
     expect(await run(`document.querySelector('[data-year-detail]').innerText`)).toMatch(/S1166 first stated revenue ₹[\d.]+ \w+ and profit ₹[\d.]+ \w+\. Superseded, not used\./)
-    // The page starts with the figures, and the links follow the same order.
-    expect(await run(`[...document.querySelectorAll('main section[id]')].map((s) => s.id).join() === [...document.querySelectorAll('header nav a')].map((a) => a.hash.slice(1)).join() && document.querySelector('main section[id]').id`)).toBe('figures')
+    // The page starts with the overview, then the figures, and the links follow the same order.
+    expect(await run(`[...document.querySelectorAll('main section[id]')].map((s) => s.id).join() === [...document.querySelectorAll('header nav a')].map((a) => a.hash.slice(1)).join() && [...document.querySelectorAll('main section[id]')].slice(0, 2).map((s) => s.id).join()`)).toBe('overview,figures')
   }, 30_000)
 
   it.concurrent.each(motionSizes)('draws the shapes once inside the chart, with every value fixed and readable, at %i px', async (width, height) => {

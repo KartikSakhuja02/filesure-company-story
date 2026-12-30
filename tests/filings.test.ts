@@ -57,7 +57,7 @@ describe('the caveat in the opening', () => {
   it('shows the doubtful value as filed, without rejecting the filing', () => {
     const c = mainCaveat(r)!
     expect(c).toMatchObject({ id: 'S1239', heading: 'Unit requires verification', value: '₹8.91 lakh', label: 'Revenue as filed, FY 2023-24' })
-    expect(c.text).toBe('Its declared unit, lakhs, is suspected to be wrong. The value is excluded from trusted growth calculations.')
+    expect(c.text).toBe('The filing says lakhs, which may be wrong. It is left out of growth.')
     expect(JSON.stringify(c.text)).not.toMatch(/reject|invalid|incorrect/i)
   })
   it('falls back to the most serious point, and to nothing', () => {

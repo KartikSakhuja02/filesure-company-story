@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build, preview, type PreviewServer } from 'vite'
 import { afterAll, beforeAll } from 'vitest'
-import { launch } from './browser'
+import { launch, until } from './browser'
 
 export const sizes = [[1440, 900], [1200, 900], [1024, 1024], [768, 1024], [390, 844]] as const
 
@@ -13,14 +13,26 @@ export const shortSizes = [[360, 640], [390, 667], [390, 720], [390, 780], [390,
 /** Every size the opening is checked at. */
 export const openingSizes = [[360, 640], [390, 667], [390, 844], [430, 932], [740, 360], [768, 1024], [1024, 768], [1200, 900], [1366, 768], [1440, 900], [1920, 1080]] as const
 
-/** Builds the app as it would be released, serves it, and opens pages of it for the tests in a file. `input` stands in for the supplied dataset, which is never touched. */
+type Page = Awaited<ReturnType<Awaited<ReturnType<typeof launch>>['open']>>
+
+/** Opens a company from the first page, the way a reader does: the sample with its button, anything else through the real file picker. */
+export async function choose(page: Page, input?: unknown) {
+  await page.run(`document.querySelector('main[data-start] button.text-evidence').scrollIntoView({ block: 'center', behavior: 'instant' })`)
+  if (input === undefined) await page.click(`document.querySelector('main[data-start] button.text-evidence')`)
+  else await page.run(`(() => { const box = document.querySelector('input[type=file]'), held = new DataTransfer(); held.items.add(new File([${JSON.stringify(JSON.stringify(input))}], 'company.json', { type: 'application/json' })); box.files = held.files; box.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+  await until('the report', () => page.run(`!!document.querySelector('#company')`))
+  // The rupee sign is in a part of the fonts the first page does not need, so it arrives with the report.
+  await page.run('document.fonts.ready.then(() => true)')
+}
+
+/** Builds the app as it would be released, serves it, and opens pages of it for the tests in a file. Each page starts, as it does for a reader, with no company, and then `input` or the sample is chosen. `start` opens the first page and stops there. */
 export function useSite(input?: unknown) {
   let browser: Awaited<ReturnType<typeof launch>>
   let server: PreviewServer
   let url = ''
   const outDir = mkdtempSync(join(tmpdir(), 'filing-build-'))
   beforeAll(async () => {
-    [browser] = await Promise.all([launch(), build({ logLevel: 'silent', build: { outDir, emptyOutDir: true }, plugins: input ? [{ name: 'other-input', enforce: 'pre', load: (id) => (id.includes('filings.json') ? `export default ${JSON.stringify(JSON.stringify(input))}` : null) }] : [] })])
+    [browser] = await Promise.all([launch(), build({ logLevel: 'silent', build: { outDir, emptyOutDir: true }})])
     server = await preview({ logLevel: 'silent', build: { outDir }, preview: { port: 4300 } })
     url = server.resolvedUrls!.local[0]!
   }, 60_000)
@@ -28,8 +40,27 @@ export function useSite(input?: unknown) {
     await Promise.all([browser?.close(), server?.close()])
     rmSync(outDir, { recursive: true, force: true })
   }, 20_000)
-  return { open: (width: number, height: number, motion = false) => browser.open(url, width, height, motion) }
+  const start = (width: number, height: number, motion = false) => browser.open(url, width, height, motion)
+  return {
+    start,
+    async open(width: number, height: number, motion = false) {
+      const page = await start(width, height, motion)
+      await choose(page, input)
+      // Loading again means arriving again, and nothing is remembered, so the company is chosen again too.
+      const { load } = page
+      return { ...page, load: async () => { await load(); await choose(page, input) } }
+    },
+  }
 }
+
+/** Runs in the page: opens everything the report keeps folded, for tests about what is inside. */
+export const openAll = `(async () => {
+  const settle = () => new Promise((r) => setTimeout(r, 40))
+  ;[...document.querySelectorAll('button')].find((b) => /less serious/.test(b.textContent))?.click()
+  await settle()
+  for (const b of document.querySelectorAll('main button[data-folds][aria-expanded=false], main h3 button[aria-expanded=false]')) b.click()
+  await settle()
+})()`
 
 /** Runs in the page: opens every filing reference in an area, one at a time, and lists anything that goes wrong. */
 export const checkReferences = (within: string) => `(async () => {
@@ -37,6 +68,8 @@ export const checkReferences = (within: string) => `(async () => {
   // Closing is announced by an event, which can come late on a busy computer. What never happens is still reported.
   const reached = async (check) => { for (let i = 0; i < 200 && !check(); i++) await settle() }
   ;[...document.querySelectorAll('button')].find((b) => /less serious/.test(b.textContent))?.click()
+  await settle()
+  for (const b of document.querySelectorAll('main button[data-folds][aria-expanded=false], main h3 button[aria-expanded=false]')) b.click()
   await settle()
   const header = document.querySelector('header'), main = document.querySelector('main'), panel = document.querySelector('dialog.evidence')
   const text = (cells) => cells.flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()] }).filter((r) => r.width > 1)

@@ -1,9 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import App from '../src/App'
 import { analyse, analyseText } from '../src/pipeline'
 import sampleText from '../src/sample'
 import { openingConclusion } from '../src/ui/conclusion'
@@ -12,9 +9,9 @@ import { FORMS } from '../src/ui/schema'
 import { MAX_BYTES, MAX_ROWS, readCompanyFile } from '../src/upload'
 import * as companies from './companies'
 import { accounts, company, reportFor, rules, year } from './helpers'
+import { page } from './page'
 
 const file = (content: unknown) => new File([typeof content === 'string' || content instanceof Uint8Array ? content as BlobPart : JSON.stringify(content)], 'any.json')
-const page = (input: unknown) => renderToStaticMarkup(createElement(App, { result: analyse(input) }))
 const refusal = async (content: unknown) => {
   const result = await readCompanyFile(file(content))
   if (result.ok) throw new Error('It was accepted')

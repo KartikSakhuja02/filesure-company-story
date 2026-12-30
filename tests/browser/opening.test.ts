@@ -34,7 +34,7 @@ const inspect = `(() => {
   const light = (c) => { const [r, g, b] = c.match(/[\\d.]+/g).map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
   const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
   const green = getComputedStyle(board).backgroundColor
-  for (const t of texts) if (!t.e.closest(':disabled') && contrast(getComputedStyle(t.e).color, green) < 4.5) problems.push('faint: ' + t.n.textContent)
+  for (const t of texts) if (!t.e.closest(':disabled') && contrast(getComputedStyle(t.e).color, t.e.closest('[data-play]') ? getComputedStyle(t.e.closest('[data-play]')).backgroundColor : green) < 4.5) problems.push('faint: ' + t.n.textContent)
   for (const e of board.querySelectorAll('[data-hang-line]')) if (contrast(getComputedStyle(e).stroke, green) < 3) problems.push('faint line')
   // Every mark can be hit, stands on the line, and has its whole ID.
   const marks = [...document.querySelectorAll('[data-mark]')], line = document.querySelector('[data-baseline]')?.getBoundingClientRect()
@@ -62,7 +62,7 @@ const inspect = `(() => {
   const top = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? Infinity
   return { problems: [...new Set(problems)], marks: marks.map((m) => m.dataset.mark), hangs, scrolls: scroller ? scroller.scrollWidth > scroller.clientWidth + 1 : false,
     ticks: document.querySelectorAll('[data-tick]').length, strokes: document.querySelectorAll('[data-bar] > i').length, name: document.querySelector('h1').textContent,
-    order: ['h1', '[data-fact="revenue"]', '[data-fact="profit"]', '[data-fact="caveat"]', '[data-fact="conclusion"]', '[data-strip]'].map(top) }
+    order: ['h1', '[data-fact="conclusion"]', '[data-fact="revenue"]', '[data-fact="profit"]', '[data-fact="caveat"]', '[data-strip]'].map(top) }
 })()`
 interface Seen { problems: string[]; marks: string[]; hangs: [string, string | undefined][]; scrolls: boolean; ticks: number; strokes: number; name: string; order: number[] }
 
@@ -76,16 +76,21 @@ describe.skipIf(!browserPath)('the opening in a real browser', () => {
     expect(seen.name).toBe(supplied.company)
     expect(seen.marks).toEqual(record.marks.map((m) => m.id))
     expect([seen.strokes, seen.marks.length, seen.ticks]).toEqual([record.counts.rows, record.counts.filings, record.counts.dates])
-    expect(await page.run(counts)).toBe('19 source rows, 18 filings, 17 filing dates')
+    expect(await page.run(counts)).toBe('18 filings, in the order they were filed')
+    // The full count is kept with the register, where every row is listed.
+    expect(await page.run(`document.querySelector('#register').textContent`)).toContain('19 source rows, 18 filings, 17 filing dates')
+    // Only the doubtful and the latest IDs are printed. The rest answer to a pointer, focus or a tap.
+    expect(await page.run(`[...document.querySelectorAll('[data-mark] [data-id]')].filter((e) => getComputedStyle(e).visibility === 'visible').map((e) => e.textContent)`)).toEqual([supplied.years.find((y) => y.state === 'suspect')!.filing!.id, supplied.years.at(-1)!.filing!.id])
     if (width >= 1024) {
       expect(seen.scrolls).toBe(false)
       expect(seen.hangs).toEqual([['latest', supplied.years.at(-1)!.filing!.id], ['doubt', supplied.years.find((y) => y.state === 'suspect')!.filing!.id]])
     } else {
-      // The main facts are read before the whole record is met.
+      // The conclusion comes first, then the figures and the warning, and the whole record after them. On a tablet the warning is beside the figures.
       expect(seen.scrolls).toBe(true)
       expect(seen.hangs).toEqual([])
-      expect(Math.max(...seen.order.slice(0, 5))).toBe(seen.order[4])
-      expect(seen.order[5]).toBeGreaterThan(seen.order[4]!)
+      expect(seen.order.slice(0, 4)).toEqual([...seen.order.slice(0, 4)].sort((a, b) => a - b))
+      expect(seen.order[4]).toBeGreaterThan(seen.order[1]!)
+      expect(seen.order[5]).toBeGreaterThan(Math.max(...seen.order.slice(0, 5)))
     }
     // It follows the window without a reload.
     if (width >= 1200) { await page.resize(1100, 900); await until('the lines to follow', async () => (await page.run<Seen>(inspect)).problems.length === 0) }
@@ -96,8 +101,8 @@ describe.skipIf(!browserPath)('the opening in a real browser', () => {
     const page = await site.open(width, height)
     const { problems, references } = await page.run<{ problems: string[]; references: number }>(checkReferences('.board'))
     expect(problems).toEqual([])
-    // Every mark, both ends of the revenue change, the profit, the caveat, and the group behind the conclusion.
-    expect(references).toBe(record.marks.length + 5)
+    // Every mark, the revenue, the profit, the caveat, and the group behind the conclusion.
+    expect(references).toBe(record.marks.length + 4)
     expect(page.problems).toEqual([])
   }, 60_000)
 
@@ -113,7 +118,11 @@ describe.skipIf(!browserPath)('the opening in a real browser', () => {
       for (const m of marks) {
         const b = m.querySelector('button'), id = m.dataset.mark, point = (type) => b.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse' }))
         point('pointerover'); await wait(); check('hover', id)
-        if (!document.querySelector('[data-counts]').textContent.startsWith(id)) found.push(id + ' not described')
+        // On a busy computer the words can take longer than one wait.
+        const described = () => document.querySelector('[data-counts]').textContent.startsWith(id)
+        for (let i = 0; i < 50 && !described(); i++) await wait()
+        if (!described()) found.push(id + ' not described')
+        check('describing', id)
         point('pointerout'); await wait(); check('leaving', id)
         b.focus({ preventScroll: true }); await wait(); check('focus', id)
         b.click(); await wait(); check('opening', id)
@@ -131,10 +140,11 @@ describe.skipIf(!browserPath)('the opening in a real browser', () => {
     expect(await run(`['revenue', 'profit', 'caveat', 'conclusion'].map((f) => Math.max(...[...document.querySelectorAll('[data-fact="' + f + '"] [data-claim]')].map((e) => e.getBoundingClientRect().bottom))).filter((b) => b > innerHeight)`)).toEqual([])
   }, 30_000)
 
-  it.concurrent('keeps the opening short on a phone, with the marks near the first screen', async () => {
+  it.concurrent('puts the conclusion, the latest results and the warning on a phone\'s first screen, ahead of the marks', async () => {
     const { run } = await site.open(390, 844)
-    expect(await run(`document.querySelector('.board').getBoundingClientRect().bottom`)).toBeLessThanOrEqual(1150)
-    expect(await run(`document.querySelector('[data-strip]').getBoundingClientRect().top`)).toBeLessThan(844)
+    expect(await run(`document.querySelector('.board').getBoundingClientRect().bottom`)).toBeLessThanOrEqual(1270)
+    expect(await run(`['conclusion', 'revenue', 'profit', 'caveat'].map((f) => document.querySelector('[data-fact="' + f + '"] [data-claim]').getBoundingClientRect().bottom).filter((b) => b > innerHeight)`)).toEqual([])
+    expect(await run(`document.querySelector('[data-play]').getBoundingClientRect().bottom`)).toBeLessThan(500)
     expect(await run(`Math.min(...[...document.querySelectorAll('.board p, .board dt, .board dd, .board a')].map((e) => parseFloat(getComputedStyle(e).fontSize)))`)).toBeGreaterThanOrEqual(13)
   }, 30_000)
 
@@ -173,7 +183,7 @@ describe.skipIf(!browserPath)('the opening in a real browser', () => {
     expect(await run(now)).toBe(years[1])
     expect(await run(`!!document.getElementById('filed-${years[1]}')`)).toBe(false)
     await press('Enter')
-    await until('the year', () => run(`document.activeElement === document.querySelector('#filed-${years[1]} h3')`))
+    await until('the year', () => run(`document.activeElement === document.querySelector('#filed-${years[1]} h3 button')`))
     await until('the page to arrive', () => run(`(() => { const r = document.activeElement.getBoundingClientRect(), top = document.querySelector('header').getBoundingClientRect().bottom; return r.top >= top && r.bottom < innerHeight })()`))
     expect(await run(`document.querySelector('#years input:checked').value`)).toBe(chosen)
     expect(page.problems).toEqual([])
@@ -246,7 +256,7 @@ describe.skipIf(!browserPath)('the opening in a real browser', () => {
     await until('the description', async () => (await run<string>(counts)).includes('Supplied in 2 rows, counted once.'))
     expect(await run(`document.querySelector('.board').offsetHeight`)).toBe(before)
     await move(2, 2)
-    await until('the counts to return', async () => (await run<string>(counts)).startsWith('19 source rows'))
+    await until('the counts to return', async () => (await run<string>(counts)).startsWith('18 filings'))
     await click(button(twice.id))
     await until('the evidence', () => run(`${panel}.open`))
     expect(await run(`${panel}.textContent`)).toContain('One filing supplied twice. Counted once in financial calculations.')

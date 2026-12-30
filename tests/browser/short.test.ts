@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { browserPath, until } from './browser'
-import { checkReferences, shortSizes, useSite } from './site'
+import { checkReferences, shortSizes, openAll, useSite } from './site'
 
 const panel = `document.querySelector('dialog.evidence')`
 const close = `${panel}.querySelector('button[aria-label="Close evidence"]')`
@@ -49,6 +49,7 @@ describe.skipIf(!browserPath)('evidence on short phones', () => {
 
   it.concurrent.each(shortSizes)('opens, scrolls and closes by touch and keyboard at %i by %i', async (width, height) => {
     const page = await site.open(width, height)
+    await page.run(openAll)
     const { run, tap, press } = page
     for (const [name, reference] of Object.entries(claims)) {
       // As far down the screen as a reader could tap it, where the sheet is about to be.
@@ -86,6 +87,7 @@ describe.skipIf(!browserPath)('evidence on short phones', () => {
 
   it.concurrent.each(shortSizes)('stays above the on-screen keyboard at %i by %i', async (width, height) => {
     const page = await site.open(width, height)
+    await page.run(openAll)
     const { run } = page
     // A desktop browser has no such keyboard, so the page is told what a phone would tell it.
     const keyboard = (taken: number) => run(`Object.defineProperty(visualViewport, 'height', { configurable: true, value: innerHeight - ${taken} }); visualViewport.dispatchEvent(new Event('resize'))`)

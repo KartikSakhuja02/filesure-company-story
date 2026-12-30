@@ -1,6 +1,6 @@
 # FileSure · Claude Code conversations
 
-29 user prompts and 161 Claude Code messages, including progress updates, from 4 overlapping project logs. Times are in India Standard Time. Shared history appears once. Both interruptions are marked.
+32 user prompts and 212 Claude Code messages, including progress updates, from 4 overlapping project logs. Times are in India Standard Time. Shared history appears once. Both interruptions are marked.
 
 This transcript contains the original dialogue text. It excludes background tool logs, internal context and attachments.
 
@@ -5006,3 +5006,882 @@ The new tests cover every case you listed. No existing test was loosened; the ov
 - **Interface:** `Opening.tsx`, `claims.ts`, `conclusion.ts` and `Figures.tsx` in `src/ui`, plus `src/upload.ts`
 - **Tests:** new `tests/partial-accounts.test.ts`, plus additions to `tests/companies.ts`, `tests/upload.test.ts` and `tests/browser/upload.test.ts`
 - **Docs:** one line in `docs/DECISIONS.md`
+
+---
+
+## User prompt 30 · 30 Dec 2026, 22:26 IST
+
+Read the complete implementation brief in @ai-chats/README.md
+under “Implementation brief for JSON upload, the report and the animated story”.
+
+We are evolving FileSure into a complete, reusable financial
+storytelling application.
+
+Implement all three experiences described in that document.
+
+1. UPLOAD-FIRST LANDING PAGE
+
+Remove the automatic loading of Tarangini's sample report.
+
+When someone opens the website, they should see a beautifully
+designed, professional landing page inviting them to upload
+their company filings JSON.
+
+Use the headline:
+
+“Every company has a story.”
+
+Provide drag-and-drop upload, file selection, sample JSON
+download, file format guidance and a prominent one-click
+“Explore sample company” option.
+
+The original assignment dataset must remain available on demand.
+
+2. SIMPLIFIED FINANCIAL REPORT
+
+After uploading a valid JSON file, automatically generate the
+company's complete financial report.
+
+Simplify the existing experience so a business owner understands
+the company within 30–60 seconds.
+
+Preserve all underlying functionality, financial accuracy,
+evidence, findings and detailed investigation capabilities.
+
+Follow the progressive disclosure requirements in the brief.
+
+3. DYNAMIC ANIMATED COMPANY DOCUMENTARY
+
+Automatically prepare a personalized animated story for every
+supported uploaded company.
+
+Provide a prominent “Play the story” button with its duration.
+
+For animation direction, study this repository:
+
+https://github.com/artemnovitckii/claude-animation-skills
+
+Specifically examine:
+
+- skills/vox
+- skills/graph
+- skills/anthropic
+- skills/dan-koe
+
+Adapt their animation techniques into our existing React
+application using original illustrations, SVG, coordinated
+motion and cinematic transitions.
+
+I want a genuinely animated financial documentary with visual
+continuity, animated documents, financial graphs, revealing
+figures and highlighted evidence.
+
+Avoid generic slideshows and basic text-fading animations.
+
+The story must dynamically reflect each company's actual data.
+
+A profitable company, a loss-making company and a company with
+incomplete records should have meaningfully different stories.
+
+Keep everything browser-based, interactive and responsive.
+
+Do not introduce a backend, paid API, external AI dependency
+or offline video-rendering requirement.
+
+The animation should play like a video inside the website.
+
+IMPORTANT:
+
+Read the entire implementation brief before making changes.
+It contains detailed design, architecture, animation,
+accessibility and verification requirements.
+
+Preserve the existing working application and create a rollback
+checkpoint before editing.
+
+Implement the complete experience directly.
+
+Do not stop after proposing a plan.
+
+Independently verify everything in an actual browser on desktop
+and mobile, including different uploaded companies.
+
+Run the full automated test suite, typecheck and production build.
+
+Provide screenshots of the landing page, simplified financial
+report and representative animated scenes.
+
+Do not modify ai-chats, commit, push or deploy anything.
+
+I will independently review the implementation before deployment.
+
+---
+
+**Claude Code · 22:26:41 IST**
+
+I'll check the Git state first, because the branch has changed since my last turn, then take a rollback copy and read the code this touches.
+
+---
+
+**Claude Code · 22:27:37 IST**
+
+The user-made commits have moved this work to `main` and the tree is clean, so HEAD `cde6369` is an exact rollback point. I'll also keep a copy outside the project.
+
+---
+
+**Claude Code · 22:31:09 IST**
+
+I've now read the whole app and its tests. Next I'll measure the baseline and take "before" screenshots from the running server, and read the last few files.
+
+---
+
+**Claude Code · 22:31:34 IST**
+
+Baseline for the sample report: 1,892 visible words and 8,927 px tall at 1440 px wide, and 1,761 words and 12,345 px at 390 px.
+
+---
+
+**Claude Code · 22:32:11 IST**
+
+Everything I need is loaded, so I'm building. First the company lifecycle: landing page, shared file chooser, and a way for links to reveal collapsed content.
+
+---
+
+**Claude Code · 22:35:36 IST**
+
+Next, the pure scene generator. It picks scenes from the report and reuses the existing derived values, claims and trusted-year rules.
+
+---
+
+**Claude Code · 22:38:41 IST**
+
+That hang was my own typo: a `cat` waiting for input. I'll stop it and rerun.
+
+---
+
+**Claude Code · 22:39:00 IST**
+
+Vitest hides console output here, so I'll write the stories to a file and read them.
+
+---
+
+**Claude Code · 22:43:27 IST**
+
+It typechecks, so now I'll look at it in a real browser.
+
+---
+
+**Claude Code · 22:49:25 IST**
+
+That's 64% fewer words shown by default (1,892 → 681 at 1440 px), and the page is half as tall. Now the report itself.
+
+---
+
+**Claude Code · 22:50:01 IST**
+
+The charts are fine; the blank was a capture artifact. I'll fix the alignment and landing overlap, then move the test harness onto the real landing page and see what breaks.
+
+---
+
+**Claude Code · 22:52:22 IST**
+
+As expected, these tests rendered `App` with a dataset built in. They should render the company page instead.
+
+---
+
+**Claude Code · 22:59:32 IST**
+
+Most of these fail because content now starts folded, which is intended. I'll read each one to separate that from real regressions.
+
+---
+
+**Claude Code · 23:02:39 IST**
+
+Nearly there: both leftovers are test selectors, and the sideways movement didn't come back. Now the new coverage: scene selection, the real empty first page, and the film player.
+
+---
+
+**Claude Code · 23:05:07 IST**
+
+The player passes everything, including full real-time playback at both sizes. One start-page check fails: re-uploading the downloaded sample. Could be a real bug, so I'll look.
+
+---
+
+**Claude Code · 23:05:26 IST**
+
+The app takes the file correctly by hand, so I'll see what the test page says.
+
+---
+
+**Claude Code · 23:06:18 IST**
+
+It's intermittent. Chrome is probably still finalising the download, so the file changes between choosing and reading. A user could hit that too, so I'll check what the app does when a read fails.
+
+---
+
+**Claude Code · 23:06:59 IST**
+
+On phones the full sheet is right, but on desktop the evidence should sit beside the story, not hide it. Checking how it chooses a side.
+
+---
+
+**Claude Code · 23:08:47 IST**
+
+Sharp and smooth: about 7 ms a frame on desktop, and about 21 ms at phone size with the CPU slowed 4×. Now the full suite in groups, plus typecheck.
+
+---
+
+**Claude Code · 23:14:42 IST**
+
+`ai-chats` and the dataset are byte-identical to where they started. I'll prepare the final screenshot script while the full suite runs.
+
+---
+
+**Claude Code · 23:21:46 IST**
+
+The Replay fix is confirmed. My narrower rule now applies only after the panel opens, which is too late for choosing the side, so I'll tie it to the reserved space itself.
+
+---
+
+**Claude Code · 23:22:59 IST**
+
+The screens look right. One film test still fails, so I'm looking at that line now.
+
+---
+
+**Claude Code · 23:23:44 IST**
+
+While that runs, light checks only: repository state, dependencies and before/after sheets.
+
+---
+
+**Claude Code · 23:27:42 IST**
+
+All 548 tests pass in one run. Last: the production build, final hashes, stopping my preview server, and the screenshots.
+
+---
+
+**Claude Code · 23:28:04 IST**
+
+The landing page, the shorter report and the animated story are all built and working. The full test suite passes (548 of 548 in one run), and so do the typecheck and production build. Nothing is committed, staged, pushed or deployed. `ai-chats`, `filings.json`, the financial engine and the dependencies are unchanged.
+
+To review it, open http://localhost:5174 while this session's dev server is running, or use `npm run dev`.
+
+## What you'll see
+- **Landing page:** it says "Every company has a story." and loads no company by itself. You can choose or drop a file, explore the sample, download it, or read the format guide. Refresh and **Start over** both return here.
+- **Report:** the first view shows one conclusion, the latest revenue and profit, and the main doubt. The yearly table, individual records, explanations, people and register open on request. Links and search open whatever they point to.
+- **Story:** **Play the story** draws a film live in the browser, with one continuous line running through every scene. Scenes come from each company's own record, so different companies get different stories. Each scene's sources open beside it on desktop and full screen on phones, and pause playback.
+
+## Measurements (sample company)
+
+| | Before | After |
+|---|---|---|
+| Words shown by default, 1440 px | 1,892 | 681 (−64%) |
+| Page height, 1440 px | 8,927 px | 4,280 px (−52%) |
+| Words shown by default, 390 px | 1,761 | 655 (−63%) |
+| Page height, 390 px | 12,345 px | 5,275 px (−57%) |
+
+- **Story length:** 42.8 seconds over six scenes. Tests played it start to finish in real time at 1440 and 390 px. Other test companies ran from 18 to about 41 seconds, and a file with no filings says why it has no story.
+- **Reading time:** I haven't shown that the report can be understood in 30–60 seconds. Shorter text helps, but only a first-time reader can confirm it.
+
+## Tests I changed on purpose
+- Tests now start from the landing page, and refresh returns there instead of to the sample.
+- Findings and later sections start closed, so tests open them first.
+- The opening cites 22 filing references instead of 23, because it now makes one growth comparison.
+- On phones the conclusion comes first. The opening may be up to 1,270 px tall (was 1,150) to fit the Play button.
+- "Restore sample company" is now "Open sample company", inside **Change file**.
+- The per-test time limit is now 20 seconds, because a whole-page test timed out at 5 seconds when run beside the browser tests.
+- Earlier full runs had four failures. Three were tests checking before fonts, focus or a sliding panel had settled. The fourth was too short a window for catching the film's start. I fixed the waits and kept what they check.
+
+## Remaining limits
+- I tested only in Chromium, not on a real phone, in Safari or Firefox, or with a screen reader.
+- A file near 500 filings can take about 10 seconds to open on a slow phone (estimated with a slowed processor).
+- The main JavaScript is still one bundle of about 269 kB gzipped. The film adds about 12 kB, loaded only when needed.
+
+I also updated the README, decision log, design notes and `design/screenshots`. To roll back, commit `cde6369` is the state before this work. `ai-chats/README.md` isn't in Git yet, so keep it if you clean the folder.
+
+---
+
+## User prompt 31 · 30 Dec 2026, 23:43 IST
+
+We are adding professional voice narration to our existing
+animated company storytelling experience.
+
+I have generated a working narrated video prototype using
+our existing FileSure animations and Kokoro AI voice.
+
+Read the complete implementation brief here:
+
+C:\Users\karti\.codex\visualizations\2026\12\29\01a2c259-faf4-71d2-8b33-55a0f40af02c\narration-preview\Narration-brief.md
+
+The same directory contains:
+
+- FileSure-story.mp4 — narrated video reference
+- FileSure-voice.m4a — generated voiceover
+- cue.json — synchronized scene timings and captions
+
+Study these assets and implement optional narration inside
+our existing interactive story player.
+
+The objective is for someone with no financial background
+to understand the company's journey simply by watching
+and listening for under a minute.
+
+Use natural, conversational storytelling.
+
+Preserve dynamic generation for uploaded companies,
+financial accuracy, privacy, evidence interactions,
+mobile responsiveness and existing animation controls.
+
+Follow all instructions in the implementation brief.
+
+Complete the previously identified animation bug fixes
+as well, if they are still outstanding.
+
+Test actual audio playback, synchronization, pause,
+resume, mute, replay and company replacement.
+
+Do not commit, push or deploy.
+
+---
+
+**Claude Code · 23:43:36 IST**
+
+The brief refers to "player corrections in the prior review", and there's a review file beside it. Reading that, plus the reference frames.
+
+---
+
+**Claude Code · 23:43:42 IST**
+
+The review lists four player defects, and they're still outstanding. I'll checkpoint, then reproduce them before touching anything.
+
+---
+
+**Claude Code · 23:43:50 IST**
+
+Reproducing the four defects, with measured bar heights, before any edits.
+
+---
+
+**Claude Code · 23:44:27 IST**
+
+All four reproduce: equal ₹50 lakh bars at 356 and 108 px, the line through "0.0%" and "₹4.8 crore", company names at 3–6 px. Let me see the two layout cases.
+
+---
+
+**Claude Code · 23:47:35 IST**
+
+Good news for testing: this machine's browser has a real local voice, it loads late (a useful real-world case), and it speaks even in the test browser. First, the player defects.
+
+---
+
+**Claude Code · 23:48:37 IST**
+
+Compiles. Same measurement at the three sizes, plus loss larger than revenue, zero revenue, the sample and other companies.
+
+---
+
+**Claude Code · 23:53:53 IST**
+
+The page never loaded, most likely because my preview server didn't stay up. Checking that before blaming the app.
+
+---
+
+**Claude Code · 23:57:37 IST**
+
+The test caught a real defect: titles like "P2023: revenue cannot be used" would have had an ID read aloud. Fixing that (the other failure is my fixture flagging a different year than intended).
+
+---
+
+**Claude Code · 00:04:11 IST**
+
+Everything else is green. The one failure says "timed out waiting for sound", which could be a real defect, so I'll look at the state rather than adjust the test.
+
+---
+
+**Claude Code · 00:07:40 IST**
+
+All six hold up. Now a browser regression test for the four player fixes, the docs, and refreshed screenshots, then the full suite.
+
+---
+
+**Claude Code · 00:09:45 IST**
+
+The 360 × 640 failure comes from my last CSS change, which hid the progress bar there. I'll check what the test measures.
+
+---
+
+**Claude Code · 00:11:47 IST**
+
+The full test suite is running now, with nothing else beside it because the narration tests are timed against real sound. When it ends I'll do the final bar measurements and the build, then report.
+
+---
+
+**Claude Code · 00:24:11 IST**
+
+No leftovers, and 1440 loads fine alone. In that measurement the story moved on by itself before my sample was taken, so I'll sample earlier in the scene, then run the suite alone.
+
+---
+
+**Claude Code · 00:24:34 IST**
+
+Equal gains and losses measure 236.8 px each in normal motion too. The full suite is now running on its own; I'll report when it ends.
+
+---
+
+**Claude Code · 00:32:07 IST**
+
+Both pass with the new waits. The full suite is running once more, alone, and I'll report on it when it ends.
+
+---
+
+**Claude Code · 00:44:47 IST**
+
+All 25 test files are still picked up. I'll clear the unused leftovers and run everything once more, alone.
+
+---
+
+**Claude Code · 00:44:56 IST**
+
+The full suite is running with the new arrangement. The report follows when it ends.
+
+---
+
+**Claude Code · 00:50:58 IST**
+
+All 615 tests pass. Sending the frames for your review.
+
+---
+
+**Claude Code · 00:51:09 IST**
+
+The story player now has optional narration, and the four animation defects from the earlier review are fixed. All 615 tests, the type check and the build pass. Nothing is committed, pushed or deployed, and `Filings/filings.json`, `ai-chats` and the financial pipeline are unchanged.
+
+## How the narration works
+- **Off by default:** a Narration switch sits beside Play and inside the player, and the M key toggles it. The sound file isn't fetched until someone turns it on.
+- **Sample:** it plays your recording, and the recording's clock moves the picture. It's used only if the file's SHA-256 and every spoken line match, never by company name.
+- **Uploaded companies:** the lines are written from that company's own report and read by an English voice stored on the device, India's first. Nothing is sent anywhere.
+- **No voice, blocked sound or a failure:** the player gives a short reason and carries on with captions.
+- **Reduced motion:** scenes still change by hand, and a Listen button reads out one scene.
+
+## Animation fixes
+| Screen | ₹50 lakh revenue and ₹50 lakh loss, before | Now |
+|---|---|---|
+| 1440 × 900 | 356 / 108 px | 234 / 234 px |
+| 390 × 844 | 268 / 87 px | 195 / 195 px |
+| 360 × 640 | 110 / 38 px | 85 / 85 px |
+
+- **Missing or doubtful years:** no line crosses them any more, and equal revenue reads "Unchanged".
+- **Opening scene:** it starts with the earliest dated filing.
+- **Long names:** they stay readable, and the last year on the axis is no longer cut off.
+- **Still there:** on some sizes, a small amount label slightly touches the chart line.
+
+## What I tested
+- **Real recording, start to finish, at 1440 and 390 px:** every caption and scene matched the sound.
+- **Controls with the real recording:** pause, resume, mute, replay, previous/next, evidence, hidden tab, closing and blocked sound.
+- **Real device voice:** one full play of the loss-making company, using Microsoft David, a US English voice.
+- **Simulated voice:** no accounts, mixed units, missing figures, the sample's name with different amounts, switching companies mid-speech, and failing or missing voices.
+
+Testing also caught filing IDs being read aloud for some uploads, which is fixed. Earlier full runs failed because several soundtracks were competing on a busy computer, so the recording's tests now run last, on their own.
+
+## Limits
+- I tested only in Chrome on Windows, with phone sizes simulated. Please listen once on a real phone and in Safari.
+- If the sound doesn't move for five seconds, the player switches to captions.
+- The recording doesn't mention the 2019–20 dip, the missing 2020–21 accounts or the possible part-year, so the player shows those as text.
+- After a pause, a device voice repeats the sentence it was in.
+- Another preview of this project, which I didn't start, is running on port 4187. My builds replaced the `dist` folder it probably serves, so it may now show this version.
+
+The README and design notes are updated, and the story screenshots in `design/screenshots` are refreshed.
+
+---
+
+## User prompt 32 · 31 Dec 2026, 01:04 IST
+
+We are performing the FINAL release-readiness correction pass
+for FileSure.
+
+The application is complete. The design, upload experience,
+financial report, animated storytelling and narration are approved.
+
+An independent browser review identified two remaining issues.
+
+Fix ONLY these issues, verify the complete application and
+prepare it for deployment.
+
+Do not introduce new features, redesign anything or perform
+unrelated refactoring.
+
+═══════════════════════════════════════════
+ISSUE 1 — INCORRECT SUPPORTING EVIDENCE
+═══════════════════════════════════════════
+
+During the narrated opening scene for Tarangini Packaging,
+the narration asks:
+
+“How did Tarangini Packaging go from a loss to over
+₹1 crore in profit?”
+
+However, the supporting evidence button opens S1001,
+the incorporation filing.
+
+S1001 establishes incorporation, directors and initial capital.
+It does not establish the financial loss or subsequent profit.
+
+The financial claim should be supported by the relevant
+financial statements.
+
+For the supplied sample:
+
+- S1014 supports the initial ₹3.1 lakh loss.
+- S1266 supports the latest ₹1.02 crore profit.
+- S1001 supports the incorporation statement.
+
+The independent review screenshot is available here:
+
+C:\Users\karti\.codex\visualizations\2026\12\29\01a2c259-faf4-71d2-8b33-55a0f40af02c\story-review-1798653616429\voice-review-1798658677739\source.png
+
+REQUIRED CORRECTION:
+
+Implement evidence mapping that corresponds to the actual
+claim currently being presented.
+
+Where appropriate, provide multiple supporting filings for
+a comparison involving multiple financial years.
+
+Inspect every animated scene, including the dynamically
+generated narrated captions.
+
+Verify that:
+
+- Financial comparisons cite their actual financial records.
+- Incorporation statements cite incorporation records.
+- Director statements cite the relevant director filings.
+- Suspicious amounts cite the relevant financial records
+  and associated evidence.
+- Missing years and other findings link to the appropriate
+  explanation or supporting records.
+- The narrated and silent experiences remain consistent.
+- Changing the active narrated sentence updates supporting
+  evidence where needed.
+- Opening evidence pauses playback correctly.
+- Closing evidence preserves the user's position.
+
+Do not hardcode Tarangini, S1014, S1266 or any sample-specific
+financial values into the general solution.
+
+The correction must work dynamically for every supported
+uploaded company.
+
+Reuse the existing claims and evidence architecture.
+
+═══════════════════════════════════════════
+ISSUE 2 — NARRATION STARTUP RELIABILITY
+═══════════════════════════════════════════
+
+During independent browser testing, the sample narration
+occasionally failed to start when the computer was under
+heavy load from simultaneous automated browser tests.
+
+The application displayed:
+
+“The voice stopped, so the story goes on with captions only.”
+
+The audio remained at zero seconds and the animation
+continued silently.
+
+During subsequent independent tests under normal conditions,
+the complete 47-second recording played correctly on both
+desktop and mobile.
+
+This may be a timing, loading or playback initialization
+issue. Investigate the actual cause before changing code.
+
+Inspect:
+
+- Audio loading and decoding readiness.
+- The existing playback watchdog.
+- HTMLAudioElement initialization.
+- The play() promise and its rejection handling.
+- Browser autoplay restrictions.
+- Audio seeking before metadata is available.
+- Stale callbacks and React effect cleanup.
+- Race conditions between enabling narration,
+  loading the player and starting playback.
+- Device speech synthesis initialization.
+- The difference between slow startup and genuine failure.
+
+REQUIRED BEHAVIOR:
+
+When narration is enabled, playback should start reliably
+under normal conditions and reasonable resource contention.
+
+Do not incorrectly classify a slowly loading audio track
+as a failed track.
+
+Use appropriate media readiness events and bounded recovery
+where necessary.
+
+If sound is still loading, show a small, unobtrusive loading
+state when needed.
+
+Avoid starting the animation significantly ahead of narration.
+
+Preserve synchronization throughout playback.
+
+If narration genuinely fails, retain the existing accessible
+caption-only fallback and provide a clear retry path.
+
+Do not:
+
+- Introduce infinite retries.
+- Artificially delay every playback.
+- Disable error handling.
+- Remove the watchdog entirely without another safeguard.
+- Hide genuine playback errors.
+- Replace the existing Kokoro recording.
+- Introduce cloud-based text-to-speech.
+- Send uploaded company data to external services.
+- Download large speech models at runtime.
+
+Preserve the existing local device voice selection for
+uploaded companies.
+
+Keep narration optional and disabled by default.
+
+═══════════════════════════════════════════
+EXISTING TEST FAILURE
+═══════════════════════════════════════════
+
+The independent full automated test run produced:
+
+614 passed out of 615 tests.
+
+The failing test was:
+
+tests/browser/film.test.ts
+
+“stops completely when closed in the middle of a scene”
+
+The assertion expected playback time below 1.5 seconds
+after reopening, but observed approximately 2.49 seconds
+under heavy machine load.
+
+The same test passed when executed independently.
+
+Investigate whether this is an actual player lifecycle
+defect or a timing-sensitive test.
+
+If it is a test reliability issue, improve the test so it
+verifies that playback genuinely restarts from the beginning
+without relying on unnecessarily fragile wall-clock timing.
+
+Do not simply increase the allowed threshold until it passes.
+
+Do not delete, skip or weaken any existing behavioral test.
+
+═══════════════════════════════════════════
+PRESERVE ALL PREVIOUS CORRECTIONS
+═══════════════════════════════════════════
+
+The previous independent review confirmed these fixes.
+
+Do not regress them:
+
+- Equal positive and negative financial values use an
+  identical visual scale.
+- Financial comparison labels do not overlap.
+- The earliest filing is identified chronologically.
+- Long company names remain readable.
+- Long financial histories do not clip chart labels.
+- Uploaded companies with the same name as the bundled
+  sample receive their own dynamically generated story.
+- Missing financial information is never treated as zero.
+- Suspicious financial units remain uncorrected and
+  excluded from trusted growth calculations.
+
+Preserve the landing page, visual identity, financial
+charts, Filing Strip, timeline, findings, register, evidence
+panels, search, export, upload, narration and mobile layouts.
+
+Do not modify the original Filings/filings.json.
+
+═══════════════════════════════════════════
+FINAL VERIFICATION
+═══════════════════════════════════════════
+
+After implementing the corrections:
+
+1. Run the complete automated test suite.
+2. Run TypeScript checks.
+3. Run the production build.
+4. Verify the production build in an actual browser.
+
+Browser sizes:
+
+- 1440 × 900
+- 390 × 844
+- 360 × 640
+
+Test the following:
+
+- Open the bundled sample.
+- Enable narration and play the entire recording.
+- Verify all six scenes and their supporting evidence.
+- Pause, resume, mute and unmute.
+- Navigate between scenes.
+- Open evidence during playback.
+- Close and reopen the story.
+- Replay from the beginning.
+- Test narration startup under moderate load.
+- Upload a profitable company.
+- Upload a loss-making company.
+- Upload a company with missing financial information.
+- Upload a company whose name matches the sample but
+  whose financial information is different.
+- Verify that switching companies stops previous speech.
+- Verify unavailable local voices fall back gracefully.
+- Verify reduced-motion behavior.
+- Verify Start over and refresh.
+- Check for browser errors and unhandled promise rejections.
+
+Use existing test fixtures wherever possible.
+
+Run an additional real-time narration check after the full
+suite finishes, when the computer is no longer occupied
+by concurrent tests.
+
+Avoid excessive stress testing and unnecessary repeated
+pixel-level measurements.
+
+If a test fails, diagnose the failure and report it honestly.
+
+═══════════════════════════════════════════
+FINAL REPORT
+═══════════════════════════════════════════
+
+When complete, provide:
+
+1. Root cause of the evidence mismatch.
+2. How evidence mapping was corrected.
+3. Root cause of the narration startup issue, or explain
+   clearly if its exact cause could not be reproduced.
+4. How narration reliability was improved.
+5. How the timing-sensitive test was handled.
+6. Complete automated test results.
+7. TypeScript and production build results.
+8. Real browser verification results.
+9. Files changed.
+10. Any remaining limitations.
+11. Your honest deployment-readiness assessment.
+
+This is the final correction pass before deployment.
+
+Do not add features.
+Do not modify ai-chats.
+Do not commit.
+Do not push to GitHub.
+Do not deploy to Vercel.
+
+I will independently verify your implementation before
+publishing it.
+
+Proceed directly with implementation.
+
+---
+
+**Claude Code · 01:09:27 IST**
+
+Scenes compile. Now the audio preparation, the watchdog and the retry.
+
+---
+
+**Claude Code · 01:14:04 IST**
+
+The first is my test matching "Person 11" inside "Person 116". The second is worth understanding: play was asked for 3 times where I expect at most 2.
+
+---
+
+**Claude Code · 01:18:28 IST**
+
+While that runs alone, I'll write the production-build check, to run afterwards.
+
+---
+
+**Claude Code · 01:19:27 IST**
+
+The full suite is running by itself. Next I'll build for production and check that build in Chrome at the three sizes.
+
+---
+
+**Claude Code · 01:24:14 IST**
+
+The full suite passes: 635 of 635. My browser script just can't import the fixtures directly, so I'll bundle it first.
+
+---
+
+**Claude Code · 01:27:47 IST**
+
+Everything passes on the production build. Last look: the question's evidence, the "Starting the voice…" and "Try again" states, then clean-up and integrity checks.
+
+---
+
+**Claude Code · 01:28:41 IST**
+
+Both issues are fixed. All 635 tests pass, TypeScript and the production build are clean, and the production build passed every check in Chrome at your three sizes. Nothing is committed, pushed or deployed, and `ai-chats`, `Filings/filings.json` and the financial pipeline are unchanged.
+
+## 1–2. Evidence mismatch
+**Cause:** each scene had one claim, shared by its written caption and every narrated line. The opening scene's claim was the incorporation filing, so the question about profit cited it too.
+
+**Fix:** each narrated line now has its own claim, built from the report values that produced it. The source button follows the line on screen.
+
+| Narrated line | Sources now |
+|---|---|
+| "How did … go from a loss to over ₹1 crore in profit?" | S1014, S1266 |
+| "The company filed its incorporation papers in 2016." | S1001 |
+| "The company earned ₹1.02 crore in profit." | S1266 |
+
+Checking every scene turned up gaps in the silent captions as well, now fixed:
+- **Missing years:** they now cite the filings behind that finding, or the accounts on either side if nothing was filed that year.
+- **"May not be a full year":** this now cites the incorporation filing too.
+- **Closing scene:** it cites every filing behind each serious point, not just the first.
+
+No IDs or amounts are hardcoded. A new test checks every line for each made-up test company and the sample: the amounts, years and names mentioned must appear in the cited filings.
+
+## 3–4. Narration startup
+**Cause (reproduced):** the audio was only loaded after Play was pressed, and that loading time counted towards a 5-second limit. Under heavy load the sound did start, but took 3.9–6.2 seconds, so a slow start was treated as a failure.
+
+**Fix:**
+- **Earlier loading:** the recording is prepared when narration is switched on. In a separate measurement under the same kind of load, prepared audio started in about 1.6 seconds.
+- **Slow or failed:** browser errors and blocked sound are still reported at once. Silence now gets 15 seconds, with one extra attempt after 7.
+- **While waiting:** the picture holds and a small "Starting the voice…" note appears.
+- **After a failure:** captions continue, with a **Try again** button.
+- **Device voices:** they also get one extra attempt, and the drawing no longer runs far ahead of them.
+
+With five soundtracks playing beside two test files, all ten attempts used to fall back to captions. Now none did: nine were playing when last checked and one was still starting.
+
+## 5. The timing-sensitive test
+This was a test problem, not a player defect: it measured how long the computer took to ask. It now closes the story from scene 4, reopens it, and checks that the first thing shown is scene 1 at exactly zero. It then checks that playback reaches scene 2.
+
+No test was removed or skipped. One voice test changed because a voice that never starts now gets a second attempt.
+
+## 6–8. Verification
+- **Tests:** 635 of 635 in one full run.
+- **TypeScript and build:** both clean. The build still gives its existing warning about one large file.
+- **Full recording after the suite:** it played to 47.2 seconds with all six scenes at 1440 × 900, 390 × 844 and 360 × 640.
+- **At all three sizes:** evidence in every scene, pause, resume, mute, unmute, replay, reopening, Start over, refresh, reduced motion and no local voice.
+- **Uploads with this computer's real voice (1440 only):** profitable, loss-making, missing figures, and the sample's name with different amounts. Speech stopped each time I left a company.
+- **Errors:** no browser errors or unhandled rejections.
+
+## 9. Files changed
+- **App:** `scenes.ts`, `Film.tsx` and `film.css` in `src/story`; `useNarration.ts`, `voice.ts` and `pace.ts` in `src/story/narration`
+- **Tests:** `tests/narration.test.ts`; `film.test.ts`, `narration.test.ts` and `recording.test.ts` in `tests/browser`
+- **Notes:** `README.md`, `docs/DECISIONS.md`
+
+## 10. Remaining limitations
+- I tested only in Chrome on Windows, with phone sizes simulated. Safari, real phones and screen readers are untested.
+- On a severely overloaded computer, the picture can wait up to 15 seconds before captions take over.
+- The recording needs HTTPS or localhost, which Vercel provides.
+- The preview on port 4187, which I didn't start, probably serves `dist`, so it may now show this build.
+
+## 11. Deployment readiness
+I consider it ready to deploy once you've verified it. The main remaining risk is Safari on an iPhone, which has stricter sound rules. Play the narrated sample there once before sharing the link; if the sound is blocked, the story should continue with captions.

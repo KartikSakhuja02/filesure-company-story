@@ -6,6 +6,7 @@ import { plural } from '../pipeline/format'
 import { fyFromStart } from '../pipeline/normalise'
 import { rowClaim } from './claims'
 import { Section, Sources, statusOf } from './common'
+import { countText, filingRecord } from './filings'
 import { YearStatus, YearTag } from './YearSelection'
 
 /**
@@ -50,7 +51,7 @@ export function Register({ report, query, onQuery }: { report: CompanyReport; qu
   const mark = 'group-hover/row:bg-wash group-active/row:bg-wash group-has-focus-visible/row:bg-wash'
   const head = 'z-10 bg-paper shadow-[inset_0_-1px_0_var(--color-ink)] lg:sticky lg:top-(--header)'
   return (
-    <Section id="register" title="Filing register" note="Every row in the file and how it was used."
+    <Section id="register" title="Filing register" note={`Every row in the file and how it was used: ${countText(filingRecord(report).counts)}.`} folds
       className={report.filings.length > LONG ? '[content-visibility:auto] [contain-intrinsic-size:auto_100vh]' : ''}
       margin={<span className="tabular-nums">Showing {rows.length} of {plural(report.filings.length, 'row')}</span>}>
       {query.trim() && (

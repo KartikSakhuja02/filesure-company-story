@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { browserPath, until } from './browser'
-import { checkReferences, sizes, useSite } from './site'
+import { checkReferences, sizes, openAll, useSite } from './site'
 
 const button = (name: string) => `[...document.querySelectorAll('button')].find((b) => b.checkVisibility() && (b.getAttribute('aria-label') ?? b.textContent).includes(${JSON.stringify(name)}))`
 const panelOpen = `document.querySelector('dialog.evidence').open`
@@ -25,6 +25,7 @@ describe.skipIf(!browserPath)('evidence panel in a real browser', () => {
 
   it.concurrent.each(sizes)('keeps search, export and navigation working beside the panel at %i px', async (width, height) => {
     const page = await site.open(width, height)
+    await page.run(openAll)
     const { run, click, press, type } = page
     const open = async () => {
       await run(`(() => { const b = ${reference}; b.scrollIntoView({ block: 'center' }); window.from = { b, y: scrollY } })()`)
@@ -82,6 +83,8 @@ describe.skipIf(!browserPath)('evidence panel in a real browser', () => {
 
     // A section link closes the panel and goes there.
     await open()
+    // On a phone the row of links scrolls, and a reader deep in the page swipes it back first.
+    await run(`(() => { const a = document.querySelector('header a[href="#figures"]'), row = a.closest('ul'); row.scrollLeft = a.offsetLeft - 60 })()`)
     await click(`document.querySelector('header a[href="#figures"]')`)
     const at = `JSON.stringify({ open: ${panelOpen}, hash: location.hash, y: scrollY, top: document.getElementById('figures').getBoundingClientRect().top, focus: ${focused}.slice(0, 40), over: document.elementFromPoint(212, 83)?.outerHTML.slice(0, 90) })`
     await until('the section', () => run(`!(${panelOpen}) && Math.abs(document.getElementById('figures').getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) < 3`)).catch(async (e) => { throw new Error(e.message + ' ' + await run(at)) })
@@ -90,6 +93,7 @@ describe.skipIf(!browserPath)('evidence panel in a real browser', () => {
 
   it('moves straight from one reference to another, and closes on a click elsewhere', async () => {
     const { run, click, press } = await site.open(1440, 900)
+    await run(openAll)
     const [first, second] = [0, 1].map((n) => `document.querySelectorAll('#people button[aria-label^="Open filing"]')[${n}]`) as [string, string]
     await run(`${first}.scrollIntoView({ block: 'center' })`)
     await click(first)

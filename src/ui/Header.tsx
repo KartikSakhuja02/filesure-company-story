@@ -5,17 +5,22 @@ import type { CompanyReport } from '../pipeline'
 import { plural } from '../pipeline/format'
 import { ExportDialog } from './ExportDialog'
 import { searchRows } from './Register'
+import { reveal } from './reveal'
 
-const NAV = [['figures', 'Figures'], ['story', 'Story'], ['checks', 'Needs checking'], ['timeline', 'Timeline'], ['people', 'People and capital'], ['register', 'Filing register']] as const
+/** The first four are the short way through. The rest hold the detail, and open when they are chosen. */
+const NAV = [['overview', 'Overview'], ['figures', 'Financials'], ['timeline', 'Timeline'], ['checks', 'Findings'], ['story', 'Full account'], ['people', 'People'], ['register', 'Register']] as const
+const MAIN = 4
 
-/** The section currently under the header. None while the opening is. */
+/** The section currently under the header. */
 function useCurrentSection(): string {
-  const [current, setCurrent] = useState('')
+  const [current, setCurrent] = useState<string>(NAV[0][0])
   useEffect(() => {
     const update = () => {
       const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 2
       const passed = NAV.filter(([id]) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < 200)
-      setCurrent(atEnd ? NAV.at(-1)![0] : passed.at(-1)?.[0] ?? '')
+      // The last sections are short while closed, so the page can end before one reaches the top. Then it is the one that was asked for, if it is in view.
+      const asked = NAV.slice(passed.length).find(([id]) => `#${id}` === location.hash)
+      setCurrent((atEnd ? asked ?? passed.at(-1) : passed.at(-1))?.[0] ?? NAV[0][0])
     }
     addEventListener('scroll', update, { passive: true })
     return () => removeEventListener('scroll', update)
@@ -25,6 +30,9 @@ function useCurrentSection(): string {
 
 /** Goes to the filtered rows and moves focus there, which also puts the match count away. */
 function showResults() {
+  reveal('register')
+  // As a link would. With few matches the page ends before the register reaches the top, and this says where the reader is.
+  history.replaceState(null, '', '#register')
   const register = document.getElementById('register')
   // Focus first: the offset for the header is off while the search box has focus.
   register?.querySelector<HTMLElement>('[role="region"]')?.focus({ preventScroll: true })
@@ -55,7 +63,7 @@ export function Header({ report, serious, query, onQuery, onUpload }: { report: 
   useEffect(() => {
     const row = links.current, link = row?.querySelector<HTMLElement>('[aria-current]')
     if (!row || searching || row.scrollWidth <= row.clientWidth) return
-    if (!link) { row.scrollLeft = 0; return }
+    if (!link) return
     const [r, l] = [row.getBoundingClientRect(), link.getBoundingClientRect()]
     if (l.left < r.left + 16 || l.right > r.right - 16) row.scrollLeft += (l.left + l.right - r.left - r.right) / 2
   }, [current, searching])
@@ -86,13 +94,13 @@ export function Header({ report, serious, query, onQuery, onUpload }: { report: 
             )}
           </form>
           {/* An icon alone on phones, so the header keeps one row. */}
-          <button type="button" onClick={onUpload} aria-label="Upload JSON" aria-haspopup="dialog" className="button touch pointer-coarse:min-h-9 max-sm:px-2.5 xl:order-3 xl:-mr-4"><FileUp size={16} aria-hidden /><span className="max-sm:hidden">Upload<span className="xl:hidden"> JSON</span></span></button>
+          <button type="button" onClick={onUpload} aria-label="Change file" aria-haspopup="dialog" className="button touch pointer-coarse:min-h-9 max-sm:px-2.5 xl:order-3 xl:-mr-4"><FileUp size={16} aria-hidden /><span className="max-sm:hidden">Change file</span></button>
           <button type="button" onClick={() => setExporting(true)} aria-label="Export JSON" className="button touch pointer-coarse:min-h-9 max-sm:px-2.5 xl:order-3"><Braces size={15} aria-hidden /><span className="max-[22rem]:hidden">Export<span className="max-sm:hidden xl:hidden"> JSON</span></span></button>
         </div>
         <nav aria-label="Sections" className="max-sm:h-(--links) xl:order-1 xl:mr-auto">
           <ul ref={links} className={`max-xl:wide flex gap-6 overflow-x-auto [scrollbar-width:none] xl:gap-5 ${searching ? 'max-sm:hidden' : ''}`}>
-            {NAV.map(([id, label]) => (
-              <li key={id}>
+            {NAV.map(([id, label], i) => (
+              <li key={id} className={i === MAIN ? 'relative pl-6 before:absolute before:top-1/2 before:left-0 before:h-4 before:w-px before:-translate-y-1/2 before:bg-control xl:pl-5' : ''}>
                 <a href={`#${id}`} aria-current={current === id ? 'true' : undefined}
                   className={`relative inline-flex h-(--links) items-center gap-1.5 border-b-2 text-data whitespace-nowrap focus-visible:-outline-offset-2 xl:h-(--bar) ${current === id ? 'border-ink font-medium text-ink' : 'border-transparent text-muted after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:bg-control after:transition-transform hover:text-ink hover:after:scale-x-100 focus-visible:text-ink active:text-ink active:after:scale-x-100'}`}>
                   {label}

@@ -1,17 +1,27 @@
+import { useState } from 'react'
 import type { CompanyReport, Metric } from '../pipeline'
 import { formatFiledPair, formatInr, formatPct } from '../pipeline/format'
 import { Charts } from './Charts'
 import { changeClaim, yearClaim } from './claims'
-import { Prose, Section, Sources } from './common'
+import { Chevron, GroupedSources, Prose, Section, Sources } from './common'
+import { profitTakeaway } from './conclusion'
+import { useReveal } from './reveal'
 import { useYear, YearDetail } from './YearSelection'
 import { revenueChange } from './years'
 
 export function Figures({ report }: { report: CompanyReport }) {
   const { years } = report
+  const takeaway = profitTakeaway(report)
   return (
-    <Section id="figures" title="Revenue and profit" note="Converted to rupees from the unit each filing declares. No figure has been corrected.">
+    <Section id="figures" title="Revenue and profit" note="As filed, in rupees. Nothing has been corrected.">
       {years.length === 0 ? <p className="text-muted">There are no accounts in this dataset.</p> : (
         <>
+          {takeaway && (
+            <div data-takeaway data-claim-area className="-mt-2 mb-8 flex flex-wrap items-baseline gap-x-6">
+              <p data-claim className="max-w-[46ch] font-serif text-item text-pretty"><Prose text={takeaway.text} /></p>
+              <GroupedSources claim={takeaway.claim} />
+            </div>
+          )}
           <Charts report={report} />
           <YearDetail report={report} />
           <YearTable report={report} />
@@ -26,13 +36,16 @@ const show = (m: Metric) => (m.ok ? formatInr(m.value) : 'Not available')
 function YearTable({ report }: { report: CompanyReport }) {
   const { years, filings } = report
   const { fy } = useYear()
+  const [open, setOpen] = useState(false)
+  useReveal((to) => to === 'yearly-figures', () => setOpen(true))
   // Narrow enough on a phone for revenue and profit to be seen together beside the pinned year.
   const cell = 'py-3 pr-6 max-sm:pr-4 align-top last:pr-0'
   const small = 'block text-note font-normal text-muted'
   const tone = (m: Metric) => (m.ok && m.value < 0 ? 'text-loss' : '')
   return (
-    <div className="mt-12 lg:mt-16">
-      <h3 className="mb-3 font-serif text-item">Yearly figures</h3>
+    <div id="yearly-figures" className="mt-4">
+      <h3><button type="button" data-folds aria-expanded={open} aria-controls="yearly-body" onClick={() => setOpen(!open)} className="button">{open ? 'Hide' : 'View'} yearly figures<Chevron open={open} size={16} /></button></h3>
+      <div id="yearly-body" hidden={!open} className="mt-5">
       <p className="mb-3 text-note text-muted lg:hidden">Scroll the table sideways to see every column.</p>
       <div className="overflow-x-auto border-t border-ink" tabIndex={0} role="region" aria-label="Yearly figures">
         <table className="w-full min-w-[58rem] border-collapse text-left text-data">
@@ -83,6 +96,7 @@ function YearTable({ report }: { report: CompanyReport }) {
       <p className="mt-3 max-w-[80ch] text-note text-muted">
         Margin is profit divided by revenue. It does not depend on the unit, so it is shown even where the unit is in doubt. The filings do not say whether profit is before or after tax.
       </p>
+      </div>
     </div>
   )
 }

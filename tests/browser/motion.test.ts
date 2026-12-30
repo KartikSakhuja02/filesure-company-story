@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { analyseText } from '../../src/pipeline'
 import { browserPath, pause, until } from './browser'
-import { sizes, useSite } from './site'
+import { sizes, openAll, useSite } from './site'
 
 const text = readFileSync('Filings/filings.json', 'utf8')
 const source = JSON.parse(text).filings as { id: string; filed: string }[]
@@ -16,7 +16,7 @@ const watch = `(() => {
     const found = [], walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
     while (walker.nextNode()) {
       const e = walker.currentNode.parentElement
-      if (!walker.currentNode.textContent.trim() || !e.getClientRects().length || e.closest('.sr-only, [hidden], svg')) continue
+      if (!walker.currentNode.textContent.trim() || !e.getClientRects().length || e.closest('.sr-only, [hidden], svg, [data-mark]:not([data-named]) [data-id]')) continue
       if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) { found.push(walker.currentNode.textContent.slice(0, 40)); continue }
       for (let up = e; up && up !== document; up = up.parentElement) { const s = getComputedStyle(up); if (s.opacity !== '1' || (up !== document.body && s.clipPath !== 'none' && s.position !== 'absolute')) { found.push('faded: ' + walker.currentNode.textContent.slice(0, 40)); break } }
     }
@@ -44,8 +44,8 @@ const watch = `(() => {
   new MutationObserver((changes) => {
     for (const { target, addedNodes, type } of changes) {
       if (type === 'childList') for (const n of addedNodes) { const o = n.nodeType === 1 && (n.matches('[data-opening]') ? n : n.querySelector('[data-opening]')); if (o) window.seen.openings.push(inspect(o, 'h1, dd, [data-claim], dt')) }
-      else if (target.dataset.spine === 'drawing') (window.seen.years[target.querySelector('h3').textContent] ??= []).push(inspect(target, 'h3, [data-claim-area] > div > p:first-child'))
-      else if (target.dataset.rule === 'drawing') (window.seen.rules[target.parentElement.id] ??= []).push(inspect(target.parentElement.querySelector('.annotated').parentElement, 'h2'))
+      else if (target.dataset.spine === 'drawing') (window.seen.years[target.id] ??= []).push(inspect(target, 'h3 span, [data-claim-area] > div > p:first-child'))
+      else if (target.dataset.rule === 'drawing') (window.seen.rules[target.parentElement.id] ??= []).push(inspect(target.parentElement, 'h2'))
     }
   }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-spine', 'data-rule'] })
 })()`
@@ -72,6 +72,8 @@ describe.skipIf(!browserPath)('timeline and page motion in a real browser', () =
     expect(openings[0]!.fixed).toBeGreaterThan(6)
     await until('the opening to end', () => run(`!document.querySelector('[data-opening]')`))
 
+    // The records are opened from the top of the page, before their lines have been drawn.
+    await run(`document.querySelector('[data-all-records]').click()`)
     // Further down, lines are still waiting. The words beside them are not.
     expect(await run(states('spine'))).toContain('waiting')
     expect(await run(`window.seen.hidden(document.querySelector('main'))`)).toEqual([])
@@ -111,14 +113,17 @@ describe.skipIf(!browserPath)('timeline and page motion in a real browser', () =
     expect(await run('getComputedStyle(document.documentElement).scrollBehavior')).toBe('auto')
     const closed = findings.at(0)!.key
     await run(`${toggle(closed)}.click()`)
+    await until('the finding to open', () => run(`${toggle(closed)}.getAttribute('aria-expanded') === 'true' && ${fold(closed)}.checkVisibility()`))
+    await run(`${toggle(closed)}.click()`)
     await until('the finding to close', () => run(`${toggle(closed)}.getAttribute('aria-expanded') === 'false'`))
     expect(await run(`getComputedStyle(${fold(closed)}).display + document.getAnimations().length`)).toBe('none0')
   }, 30_000)
 
   it.concurrent.each(sizes)('groups filings by the calendar year they were filed at %i px', async (width, height) => {
     const { run } = await site.open(width, height)
+    await run(openAll)
     const groups = await run<{ year: string; events: { date: string; id: string; marker: string; points: number; shown: boolean }[] }[]>(`[...document.querySelectorAll('[data-spine]')].map((g) => ({
-      year: g.querySelector('h3').textContent,
+      year: g.querySelector('h3 .font-serif').textContent,
       events: [...g.querySelectorAll('[data-claim-area]')].map((e) => ({ date: e.querySelector('p').textContent, id: e.querySelector('button').textContent, marker: e.querySelector('[data-marker-kind]').dataset.markerKind, points: e.querySelectorAll('a[href^="#finding"]').length, shown: [...e.querySelectorAll('p, h4, button')].every((x) => x.checkVisibility()) })),
     }))`)
     const events = groups.flatMap((g) => g.events)
@@ -147,6 +152,10 @@ describe.skipIf(!browserPath)('timeline and page motion in a real browser', () =
     const first = findings[0]!
     const button = toggle(first.key), body = fold(first.key)
     await run(`${button}.scrollIntoView({ block: 'center', behavior: 'instant' }); ${button}.focus()`)
+    // It starts closed.
+    expect(await run(`${button}.getAttribute('aria-expanded') + getComputedStyle(${body}).display`)).toBe('falsenone')
+    await press('Enter')
+    await until('the finding to open', () => run(`${body}.offsetHeight > 0 && ${body}.getAnimations().map((a) => a.finish()).length >= 0 && ${body}.getAnimations().length === 0`))
     const full = await run<number>(`${body}.offsetHeight`)
     expect(full).toBeGreaterThan(100)
 
@@ -174,7 +183,7 @@ describe.skipIf(!browserPath)('timeline and page motion in a real browser', () =
     const summary = await run<string>(`${button}.closest('li').innerText`)
     expect(summary).toMatch(/Critical/i)
     expect(summary).toContain(first.title)
-    for (const id of first.filingIds) expect(summary).toContain(id)
+    expect(summary).toContain(first.matters)
 
     const opening = await heights()
     expect(opening.some((h) => h > 0 && h < full)).toBe(true)
@@ -183,6 +192,7 @@ describe.skipIf(!browserPath)('timeline and page motion in a real browser', () =
     expect(await read()).toContain('How it was handled')
     const opened = await run<string>(`${body}.textContent`)
     for (const o of first.originals) expect(opened).toContain(o.text)
+    for (const id of first.filingIds) expect(opened).toContain(id)
 
     // The same by mouse or touch.
     const at = await run<{ x: number; y: number }>(`(() => { const r = ${button}.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 24 } })()`)
@@ -194,6 +204,7 @@ describe.skipIf(!browserPath)('timeline and page motion in a real browser', () =
 
   it.concurrent.each(sizes)('answers hover, focus and touch at %i px', async (width, height) => {
     const page = await site.open(width, height)
+    await page.run(openAll)
     const { run, move, press } = page
     const centre = (e: string) => run<{ x: number; y: number }>(`(() => { const r = (${e}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
     const row = `document.querySelector('#register tbody tr:nth-child(2)')`

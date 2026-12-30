@@ -2,23 +2,19 @@ import { execFileSync } from 'node:child_process'
 import { copyFileSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import App from '../src/App'
-import { analyse } from '../src/pipeline'
 import { calculationUse } from '../src/pipeline/derive'
 import { exportReport } from '../src/ui/ExportDialog'
 import { statusOf } from '../src/ui/common'
 import { fragmentId } from '../src/ui/fragment'
 import { searchRows } from '../src/ui/Register'
 import { accounts, company, reportFor } from './helpers'
+import { page } from './page'
 
 const DATA = 'Filings/filings.json'
 const r = reportFor(JSON.parse(readFileSync(DATA, 'utf8')))
 
 beforeAll(() => { vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} })) })
-const page = (input: unknown) => renderToStaticMarkup(createElement(App, { result: analyse(input) }))
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
 it('keeps the dataset bytes through a commit and a clean clone, even with autocrlf on', () => {
@@ -71,9 +67,10 @@ describe('source attribution', () => {
     const flagged = r.timeline.filter((e) => e.findingKeys.some((k) => k.startsWith('loan-order-'))).map((e) => e.filing.id)
     expect(flagged).toEqual(['S1190', 'S1102'])
   })
-  it('shows both growth years beside the headline figures', () => {
-    const cards = page(JSON.parse(readFileSync(DATA, 'utf8'))).split('<dl')[1]!.split('</dl>')[0]!
-    for (const id of ['S1204', 'S1266']) expect(cards).toContain(`Open filing ${id}`)
+  it('gives one growth comparison in the opening, with the filings of both its years', () => {
+    const opening = page(JSON.parse(readFileSync(DATA, 'utf8'))).split('id="overview"')[1]!.split('</section>')[0]!
+    expect(opening.match(/data-filings="([^"]+)"/)![1]!.split(' ')).toEqual(expect.arrayContaining(['S1042', 'S1266']))
+    expect(opening).not.toContain('76.3%')
   })
   it('names every director, past and present, in People and capital with the filings behind each', () => {
     const html = page(JSON.parse(readFileSync(DATA, 'utf8')))
@@ -125,7 +122,7 @@ describe('missing and zero values', () => {
   })
   it('says an empty dataset is empty, without zeros or broken phrases', () => {
     const out = text(page(company()))
-    expect(out).toContain('No readable filing dates')
+    expect(out).toContain('This file has no filings, so there is no story to play.')
     expect(out).toContain('There are no filings in this dataset.')
     expect(out).toContain('Revenue Not available')
     // Directors, shareholders, capital and loans each say so in People and capital.

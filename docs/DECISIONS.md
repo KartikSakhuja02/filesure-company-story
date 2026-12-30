@@ -139,3 +139,38 @@ Checks with other companies' records found problems the sample could not show:
 - Accounts for the years 1 and 9998 would have built ten thousand empty years. A year now has to be between 1900 and 2099, within a span of 60.
 - A form or unit called "constructor" was taken for a known one, because every JavaScript object has that name.
 - Drawing a long record was slow because each chart label made the browser lay out the whole register again. A long register is now laid out only when it comes near the screen.
+
+## First page, shorter report and story
+
+| Choice | Why | Cost |
+|---|---|---|
+| The app starts with no company | A visitor should choose whose record they see. The sample is one press away | One more step before the report |
+| The sample is fetched on request | It cannot appear by accident, and goes through the same path as any file | It needs the connection at that moment |
+| Explanations, the yearly table, timeline records and later sections start closed | At 1440 px the page fell from 1,892 visible words to 681, and from 8,927 px to 4,280 | Detail takes one more press. Links and search open it by themselves |
+| Every serious finding still shows its effect while closed | Hiding the reason a finding matters would hide the finding | A little more text |
+| The film is drawn live from one clock | Pausing, stepping and replaying are only a different time, and any company works | More code than playing a video |
+| Scene choice is separate from drawing | The words and figures can be tested without a browser | Two files to read together |
+| The revenue line breaks at the pen and at gaps | An earlier version ran from the pen down to the zero line, which looked like a collapse | The line is not continuous while it is drawn |
+| The doubtful figure is ringed on its own document, as filed | It shows the doubt without plotting the value beside trusted ones | The film does not show its size on the chart |
+| The film is a layer over the page, not a native modal | The evidence panel has to open above it | Focus is kept inside by making the page behind inert |
+
+## Narration
+
+| Choice | Why | Cost |
+|---|---|---|
+| Off until asked for, for each company | Nobody expects a report to start talking | One press to hear it |
+| A recording for the sample, the device's voice for the rest | The sample can sound its best. An uploaded record must not leave the device | Uploads sound different from one device to another |
+| The recording is matched by the file's hash and by its words | A company with the same name, or a changed sample, would otherwise hear someone else's figures | A change to the sample's wording needs a new recording. Until then the device reads it |
+| Only voices that report `localService` | Many browser voices send the words to a server | Some devices get captions only |
+| Pausing a device voice repeats its line | Browsers pause speech unreliably, and some never resume | A few words are heard twice |
+| Timers watch the voice | Some browsers never announce that a line ended, and the story would freeze | A very slow voice could be given up on |
+| The recording is made ready when narration is turned on, not when the story opens | Reading the file took over 2 seconds on a busy computer, and counted against a 5 second limit for the sound to start. A slow start was taken for a failure | The file is held in memory while that company is open |
+| Slow and broken are told apart | An error or a refusal from the browser is believed at once. Silence is given 15 seconds, with one more request after 7 | On a very busy computer the picture can wait that long |
+| Every spoken line has its own claim | One claim for a whole scene cited the incorporation for a question about profit | Scenes carry more data |
+
+## Corrections to the player
+
+- The latest revenue and a loss had separate scales, so two amounts of ₹50 lakh were 356 and 108 px long. One scale now serves both, there and in the yearly profit scene.
+- The comparison was drawn as a line at the earlier year's level, straight through the year in doubt. Now the latest year stands up from zero, and the change is written over the chart, in space kept for it.
+- The story said the record opened with an incorporation filed after other documents. It now opens with the earliest dated filing.
+- A long unbroken company name shrank to 3 px. It now wraps at a readable size.

@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 
 /** Notes the width of the scrollbar before it goes. Skipped when another window has already hidden it. */
 export function holdPage() {
-  if (!document.querySelector('dialog[open]')) document.documentElement.style.setProperty('--scrollbar', `${innerWidth - document.documentElement.clientWidth}px`)
+  if (!document.querySelector('dialog[open], [data-film]')) document.documentElement.style.setProperty('--scrollbar', `${innerWidth - document.documentElement.clientWidth}px`)
 }
 
 export function Dialog({ open, title, subtitle, onClose, footer, wide, children }: {
