@@ -219,7 +219,7 @@ html:has(dialog.evidence[open]) [data-hang-line] { opacity: 0.25; }
   [data-fact]:is([data-fact="revenue"], [data-fact="profit"]) [data-note] { justify-content: flex-end; }
 }
 
-/* The first page. The sheet's last rule runs off the paper and becomes the line the filings stand on. */
+/* Landing page */
 [data-start-grid] { display: grid; gap: 1.5rem; margin-top: clamp(1rem, 4vh, 3rem); }
 [data-start-words] {
   h1 { font: 420 clamp(2.75rem, 12.2vw, 4.5rem) / 1 var(--font-serif); letter-spacing: -0.035em; margin-left: -0.03em; }
@@ -227,11 +227,8 @@ html:has(dialog.evidence[open]) [data-hang-line] { opacity: 0.25; }
 }
 [data-sheet] {
   --color-ink: #14213d; --color-muted: #4a5568; --color-evidence: #00625b; --color-evidence-wash: #e3efec; --color-line: #d9d3c5; --color-control: #857f72; --color-doubt: #8a4b00; --color-doubt-wash: #fbf0dc;
-  position: relative; background: #fbf9f4; color: var(--color-ink); padding: 1.25rem 1.25rem 2.75rem; box-shadow: 0 18px 40px rgb(0 0 0 / 0.25);
+  background: #fbf9f4; color: var(--color-ink); padding: 1.25rem; box-shadow: 0 18px 40px rgb(0 0 0 / 0.25);
   &[data-over] { outline: 3px dashed var(--color-evidence-pale); outline-offset: 6px; }
-  /* The rule, then its way down off the sheet. What passes the line is behind the drawing. */
-  &::before { content: ""; position: absolute; left: 1.25rem; right: 2.5rem; bottom: 1.5rem; height: 3px; background: var(--color-evidence); transform-origin: left; }
-  &::after { content: ""; position: absolute; right: 2.5rem; top: calc(100% - 1.5rem - 3px); width: 3px; height: 100vh; background: linear-gradient(var(--color-evidence) calc(1.5rem + 3px), var(--color-evidence-pale) calc(1.5rem + 3px)); transform-origin: top; }
 }
 [data-start-line] {
   --marks: clamp(2.5rem, 9vh, 6rem); position: relative; background: #0c3a35; margin-top: calc(var(--marks) + 1.5rem); padding-bottom: calc(1.75rem + env(safe-area-inset-bottom));
@@ -247,7 +244,7 @@ html:has(dialog.evidence[open]) [data-hang-line] { opacity: 0.25; }
   [data-start-grid] { grid-template-columns: minmax(0, 1.25fr) minmax(26rem, 1fr); gap: 4rem; align-items: start; margin-top: 9vh; }
   [data-start-line] { --marks: 19vh; }
   [data-start-words] { h1 { font-size: clamp(4.5rem, 7.6vw, 8.25rem); } > p { margin-top: 1.75rem; } }
-  [data-sheet] { padding: 2rem 2rem 3.75rem; &::before { left: 2rem; right: 4rem; bottom: 2rem; } &::after { right: 4rem; top: calc(100% - 2rem - 3px); background: linear-gradient(var(--color-evidence) calc(2rem + 3px), var(--color-evidence-pale) calc(2rem + 3px)); } }
+  [data-sheet] { padding: 2rem; }
 }
 
 /* The evidence panel. dock.ts picks a side, or the bottom sheet. It sits under the page header, never over it. */
@@ -293,11 +290,9 @@ html:has([data-film]) :is(dialog.evidence, svg[data-trail]) { z-index: 60; }
     [data-claim-area] > div > :not(:first-child) { animation: settle 300ms var(--ease-file) calc(var(--i) * 80ms) backwards; }
   }
 
-  /* The first page: along the rule, off the sheet, and out as the line, where the marks land. */
-  [data-sheet]::before { animation: rule 300ms var(--ease-file) 120ms backwards; }
-  [data-sheet]::after { animation: grow 420ms var(--ease-file) 400ms backwards; }
-  [data-start-line] > [data-thread] { animation: rule 700ms var(--ease-file) 620ms backwards; }
-  [data-start-marks] > i { animation: grow 320ms var(--ease-file) calc(1250ms - var(--i) * 45ms) backwards; transform-origin: bottom; }
+  /* Draw the baseline and grow the marks from right to left. */
+  [data-start-line] > [data-thread] { animation: rule 700ms var(--ease-file) backwards; }
+  [data-start-marks] > i { animation: grow 320ms var(--ease-file) calc(630ms - var(--i) * 45ms) backwards; transform-origin: bottom; }
 
   /* The opening, finished within 600ms: the line is drawn, the marks settle on it in filing order, then the two facts are joined to theirs. */
   [data-opening] {

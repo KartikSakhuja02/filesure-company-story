@@ -43,7 +43,7 @@ All three are bundled locally. The opening sets the serif in its display cut, an
 
 ## The first page
 
-One sheet of paper on ledger green takes the file. Its last rule runs off the paper and becomes the line that filings stand on. The marks there are only a drawing and stand for no company.
+One sheet of paper on ledger green takes the file. The sheet ends with the privacy note. The filing marks along the bottom of the page are decorative and stand for no company.
 
 ## The story
 

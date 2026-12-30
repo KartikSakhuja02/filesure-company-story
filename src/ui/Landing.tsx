@@ -2,10 +2,6 @@ import { ArrowRight } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { FileButton, FormatHelp, ProblemNote, SampleDownload, useCompanyChoice, type Load } from './FileChooser'
 
-/**
- * The first page. No company is chosen yet, and nothing here belongs to one. The sheet that takes the file is also the
- * drawing: its last rule runs off the paper and becomes the line the filings stand on.
- */
 export function Landing({ onLoad }: { onLoad: Load }) {
   const choice = useCompanyChoice({ active: true, onLoad })
   return (
