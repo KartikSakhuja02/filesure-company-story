@@ -1,8 +1,10 @@
-# FileSure · Claude Code prompts only
+# FileSure · Claude Code conversations
 
-29 prompts sent to Claude Code, in chronological order. This export excludes replies and tool output.
+29 user prompts and 161 Claude Code messages, including progress updates, from 4 overlapping project logs. Times are in India Standard Time. Shared history appears once. Both interruptions are marked.
 
-## Prompt 01 · 28 Dec 2026, 23:24 IST
+This transcript contains the original dialogue text. It excludes background tool logs, internal context and attachments.
+
+## User prompt 01 · 28 Dec 2026, 23:24 IST
 
 We are building a take-home assignment for FileSure (filesure.in).
 I have provided the actual filings.json (Its in the filings folder) dataset supplied by FileSure. This is the source of truth for our entire application.
@@ -76,7 +78,59 @@ Do not write implementation code until I approve the investigation and architect
 I want you to act as a critical senior engineer, not simply agree with my assumptions.
 Here is what you need to do for now.
 
-## Prompt 02 · 28 Dec 2026, 23:47 IST
+---
+
+**Claude Code · 23:25:03 IST**
+
+The dataset is small (19 rows), so I've read all of it. Next I'm checking the figures by script instead of relying on eyeballing.
+
+---
+
+**Claude Code · 23:25:19 IST**
+
+The script confirmed the anomalies and turned up one I'd have missed by reading: converting to rupees with plain JavaScript multiplication corrupts two values. I'm writing the report now.
+
+---
+
+**Claude Code · 23:26:46 IST**
+
+I've finished the investigation and architecture proposal: [docs/INVESTIGATION.md](docs/INVESTIGATION.md). It covers your 11 areas, with your six points for each finding. I wrote no application code, and `filings.json` is unchanged.
+
+The file has **19 rows and 18 unique filing IDs**.
+
+## What matters most
+
+| Severity | Finding | Recommended treatment |
+|---|---|---|
+| Critical | **S1239 (FY 2023-24)** says 8.91 *lakhs*, about 72x below the year before and 126x below the year after. It's probably crores, but the file can't prove it. | Keep the filed value, flag it, and leave it out of growth figures |
+| High | **S1190** dates the loan repayment 204 days *before* the loan was registered (S1102). Its ID suggests a 2022–23 filing. | Show both filings with a warning; don't change the date |
+| High | **S1171** revises S1166 for FY 2021-22: revenue up ₹10 lakh, profit down ₹1.7 lakh. | Use S1171 and keep S1166 visible as superseded |
+| High | **FY 2020-21** has no filings at all. | Show a gap, not zero or a joined line |
+| Medium | **S1081** appears twice with the same content, but one date is written `29/10/2019`. | Count it once and keep both source rows |
+
+Leaving out the suspect year, revenue grew from ₹0.96 crore (FY 2017-18) to ₹11.25 crore (FY 2024-25). There were losses in FY 2016-17 and FY 2019-20.
+
+## Where I'd push back
+- **"Actual filings":** the file itself says "This company and every figure are made up." The app should say so visibly.
+- **Exact duplicate or revision isn't enough:** S1081's two rows aren't textually identical, so a simple equality check misses them. The same ID with different figures also needs its own "conflict" status.
+- **Not assuming a value is wrong:** that's right, but showing S1239 without a warning would suggest a 98.6% collapse. It needs a "suspect" state.
+- **Your stack:** it's fine, but nothing in it checks the data or the calculations. Plain JavaScript turns S1042's profit into `409999.99999999994`, for example.
+- **AI steering is 35% of the marks:** check FileSure's brief for how they want it shown. I only have the weightings, so I'd keep a short log of decisions and corrections.
+
+## Proposed architecture
+A single TypeScript pipeline runs in the browser: validate, normalise, reconcile, check, derive, narrate. React only displays the result. Every row stays accounted for, and every figure carries its source filing IDs. The report also covers trade-offs and 19 edge cases an evaluator might test.
+
+## Decisions for you
+1. **FY 2023-24 on the chart:** I'd leave it off the trend line and show a hollow marker labelled "if crores; unverified".
+2. **Loan status:** I'd say "repayment recorded, date inconsistent; verify", not "closed" or "outstanding".
+3. **AI in the app itself:** I'd use none. Template sentences are traceable, while a model could invent causes.
+4. **Extra libraries:** I'd add Vitest for tests and Zod for checking the JSON.
+
+Do you approve the investigation and architecture with these four recommendations, so I can start building?
+
+---
+
+## User prompt 02 · 28 Dec 2026, 23:47 IST
 
 Before implementation, make two factual corrections to INVESTIGATION.md:
 
@@ -93,22 +147,269 @@ Clearly distinguish filing dates from actual transaction dates throughout the re
 Do not change the underlying dataset or introduce any new assumptions.
 After correcting the report, proceed with the approved pipeline-first architecture.
 
-## Prompt 03 · 29 Dec 2026, 14:21 IST
+---
+
+**Claude Code · 23:47:41 IST**
+
+You're right on both. FY 2020-21 runs from April 2020 to March 2021, so S1129, S1130 and S1131 were all filed during it, and "no filings at all" was false. I'll fix the report first, including any other place where a filing date is treated as an event date, and then build.
+
+---
+
+**Claude Code · 23:48:02 IST**
+
+The report is corrected. Next: project setup and the palette reference.
+
+---
+
+**Claude Code · 23:49:22 IST**
+
+Dependencies are in. Now the pipeline: plain functions with no React and no filing IDs in the logic.
+
+---
+
+**Claude Code · 23:51:42 IST**
+
+It typechecks. Now the tests: one file for the supplied data, with expected values typed in by hand, and one for altered datasets.
+
+---
+
+**Claude Code · 23:52:43 IST**
+
+All 48 tests pass. Now the page itself, which only displays the report the pipeline produces.
+
+---
+
+**Claude Code · 23:54:14 IST**
+
+Types, tests and build are all clean. Next I'll look at the page itself in the browser.
+
+---
+
+**Claude Code · 23:55:48 IST**
+
+One last tidy: hovering on one chart opened the same tooltip on both, which covers a phone screen. I'll unlink them.
+
+---
+
+**Claude Code · 23:56:05 IST**
+
+I've corrected both facts in the report and built the app on the approved pipeline. All 48 tests pass, the production build works, and `filings.json` is unchanged. The app is running at http://localhost:5174.
+
+## Corrections
+You were right on both points.
+- **FY 2020-21:** the report now calls this a gap in financial reporting data. It says S1129, S1130 and S1131 were filed during that year.
+- **Loan:** the wording is now "repayment filing predates loan registration filing by 204 days". The report also says that neither transaction date is known.
+- **Same mistake elsewhere:** I had said FY 2016-17 covered "at most 264 days", which treated the incorporation filing date as the incorporation date. It now says the year may be a part-year.
+
+The app says near the top that every date is a filing date, and tests cover both corrected findings.
+
+## What's built
+- **Pipeline:** it handles all 19 rows and gives each one a status. Every figure carries its source filing IDs. No filing IDs or company names are written into the logic, so it also handles altered data.
+- **Page:** it has the story, charts with a table, points needing checking, a timeline, people and money, and the source rows. Clicking a filing ID opens the original record.
+- **Tests:** one set checks the supplied data against hand-entered values. The other covers altered data, such as conflicting IDs, unknown units and impossible dates.
+
+I checked the page at desktop and phone widths, and fixed year labels that ran together and a cut-off label on phones.
+
+## Worth knowing
+- **FY 2023-24:** the chart shows only the unverified "if crores" marker. The filed ₹8.91 lakh is in the table, tooltip and timeline, marked as doubtful.
+- **Unit check limits:** the thresholds (20x away from neighbouring years, within 3x under another unit) are my judgement, so be ready to explain them.
+- **Decision log:** [docs/DECISIONS.md](docs/DECISIONS.md) records your corrections and the mistakes I caught in my own work, as evidence for the AI steering marks. Please check it matches how you'd describe the process.
+- **Not in git yet:** the folder isn't a repository, so set one up if FileSure expects a link.
+
+The [README](README.md) covers how to run it, how it works and its limits.
+
+---
+
+## User prompt 03 · 29 Dec 2026, 14:21 IST
 
 Connect to my stitch project, this is my project link: https://stitch.google.com/projects/1882707227180072270
 
 I have created two screens, one is for desktop and one is optimized for mobile devices. I want to use the frontend generated from stitch.
 
-## Prompt 04 · 29 Dec 2026, 14:23 IST
+---
+
+**Claude Code · 14:21:39 IST**
+
+I'll look for a Stitch connector and also open your project link in the browser.
+
+---
+
+**Claude Code · 14:22:04 IST**
+
+I couldn't reach your Stitch project yet. The link redirects to a Google sign-in page, and I can't sign in for you. I also found no Stitch connector to use instead. I haven't changed any code.
+
+**Option 1: export the screens (recommended).** This gives me the exact code Stitch generated.
+1. In Stitch, export or download the code for both the desktop and mobile screens.
+2. Put the files in the project folder, for example `design/desktop` and `design/mobile`. Include the screenshots if the export has them.
+3. Tell me when they're there.
+
+**Option 2: sign in here.** I've opened the browser pane beside this chat, on `accounts.google.com`. Sign in there yourself and tell me when your project is showing. Google sometimes blocks sign-in from embedded browsers. If that happens, use option 1, or I can try through your own Chrome if you'd like.
+
+**What I'll do with the designs**
+- Use the Stitch layout, colours, type and components as the new frontend, as one responsive React page rather than two separate ones.
+- Keep the tested pipeline as the only source of figures. Design tools often fill screens with sample text and numbers, so I'll replace anything that isn't in `filings.json` and list what I replaced.
+- Keep the important behaviour: links from figures to filings, the FY 2020-21 gap, the FY 2023-24 warning, filing-date wording and the "made up" notice. If a design has no place for one of these, I'll add it in the same style and tell you.
+
+Which would you like to do: export the files, or sign in through the browser pane?
+
+---
+
+## User prompt 04 · 29 Dec 2026, 14:23 IST
 
 I've signed in
 I'll read both screens from Stitch in the browser pane
 
-## Prompt 05 · 29 Dec 2026, 14:25 IST
+---
+
+**Claude Code · 14:23:21 IST**
+
+I can see your project: a desktop screen, a mobile screen and a design system. I'll open the desktop one.
+
+---
+
+**Claude Code · 14:23:39 IST**
+
+"Code to Clipboard" gives me the generated code without downloading anything. I'll use it for the selected desktop screen.
+
+---
+
+**Claude Code · 14:23:48 IST**
+
+The embedded browser blocked the clipboard copy. I'll see whether the screen's menu can show the code instead.
+
+---
+
+**Claude Code · 14:24:02 IST**
+
+The code view opened, so there's no need for the clipboard. I'll read the design code from the request that loaded it.
+
+---
+
+**Claude Code · 14:24:05 IST**
+
+Not that one. The completed screen-content requests are more likely to hold it.
+
+---
+
+**Claude Code · 14:24:15 IST**
+
+Those are only your uploaded screenshots, so I'll stop looking through requests. The code is readable on screen, so I'll read it from the viewer with a taller window.
+
+---
+
+**Claude Code · 14:24:21 IST**
+
+Readable: 95 lines per view. I'll zoom in for accuracy and page through it.
+
+---
+
+**Claude Code · 14:24:39 IST**
+
+The sign-in worked, and I found both screens and the design system in your Stitch project. I don't have the exact code yet, so I haven't changed the app.
+
+**What's in the way**
+- Stitch's "Code to Clipboard" failed because the browser pane doesn't allow it to use the clipboard.
+- I could open the code on screen, but the text is too small to copy reliably. Colour codes were coming out differently between views, and I don't want to guess at your design.
+
+**What I could read of the design**
+- **Look:** a warm off-white background, dark navy text, and teal, amber and red for status.
+- **Type:** Inter for text, with Spline Sans Mono for code-style details.
+- **Desktop content:** Stitch's own summary lists a navigation bar with search and a JSON preview, the "fictional data" notice, four key-figure cards, a summary, and revenue and profit charts.
+
+The code also loads Tailwind and fonts from outside servers. I'd build those into the project instead.
+
+**What I need:** Stitch's download, and I need your permission before downloading anything. It would be:
+- **Files:** the code for "Company Dossier (Desktop 1440px)" and "Company Dossier (Mobile 390px)"
+- **Source:** your project on `stitch.google.com`
+- **Size:** Stitch doesn't show it beforehand; for page code it should be small
+
+I'd keep the originals in `design/stitch` and rebuild them as one responsive React page on the tested pipeline. I'd also check every number and sentence in them against `filings.json`.
+
+You can also download them yourself: select a screen, then choose **⋮ → Download**, and put the files in `design/stitch`.
+
+Do you want me to download the code for these two screens from Stitch?
+
+---
+
+## User prompt 05 · 29 Dec 2026, 14:25 IST
 
 Download both
 
-## Prompt 06 · 29 Dec 2026, 14:34 IST
+---
+
+**Claude Code · 14:25:21 IST**
+
+Starting with the desktop screen.
+
+---
+
+**Claude Code · 14:25:39 IST**
+
+The desktop download started, and you're probably seeing a save dialog for it. I'll start the mobile one, then watch for both files.
+
+---
+
+**Claude Code · 14:27:24 IST**
+
+My search was slow because it walked all of OneDrive. I'll stop it and check only the likely folders.
+
+---
+
+**Claude Code · 14:27:27 IST**
+
+Both files are saved. I'll copy them into the project and read them as plain text, without running them.
+
+---
+
+**Claude Code · 14:27:37 IST**
+
+Useful already: this is a proper design, but some of its text breaks rules you set. For example, "Incorporated in July 2016" treats a filing date as an event date. Reading the rest.
+
+---
+
+**Claude Code · 14:31:01 IST**
+
+Types, build and 53 tests pass. Now the visual check at both sizes.
+
+---
+
+**Claude Code · 14:31:53 IST**
+
+Everything works. Section jumps land correctly every time, so the earlier offset was just the page being scrolled while I tested. Last: the remaining mobile sections, and the docs.
+
+---
+
+**Claude Code · 14:32:20 IST**
+
+Your Stitch design is now the app's frontend, built as one responsive page for desktop and mobile. It's running at http://localhost:5174. All 53 tests and the production build pass, and `filings.json` is unchanged. I checked the page at both sizes in the browser.
+
+## What came from Stitch
+- **Look:** the off-white and navy colours, Inter and Spline Sans Mono fonts, cards, status labels, side-by-side charts and layout.
+- **New features:** search, JSON export, the summary box and the filing register.
+
+## What I didn't copy
+**The Stitch code contains altered source data.** Its hand-typed "source records" don't match your file for 8 of the 19 rows. S1014 was changed from rupees to lakhs, and S1166 showed revenue of 403 instead of 402.9. An evaluator clicking a filing ID would have seen false data. The app shows the original records, and a test checks every exported row against your file.
+
+I also changed these parts of the design:
+
+| Stitch version | In the app |
+|---|---|
+| "Incorporated in July 2016" | Worded as a filing date, as you asked earlier |
+| "Consistently profitable from FY 2021-22 onward" | Removed, because it relies on the doubtful FY 2023-24 filing |
+| Dashed line through the "if crores" value | Broken line, with the filed value and the unverified marker both shown |
+| FY 2020-21 gap hidden behind a button | Shown with the other three serious points |
+| Mobile page with 6 timeline entries | All 18 entries at every size |
+
+## Worth knowing
+- **Light only:** your Stitch design has no dark version, so I removed the dark mode I'd built earlier.
+- **FileSure name:** the header uses "FileSure" and a plain "F" tile, as in your design. That suits a submission to them, but it isn't their real logo.
+- **Copy button:** copying is blocked in this preview pane, so the app says so and offers a download. I haven't tested a successful copy or the download itself, so try both in your normal browser.
+
+Your original Stitch files are in `design/stitch` for reference, and the app doesn't use them. The full list of changes is in [docs/DECISIONS.md](docs/DECISIONS.md), which is also good evidence for the AI steering marks.
+
+---
+
+## User prompt 06 · 29 Dec 2026, 14:34 IST
 
 The Stitch design has been implemented. Before setting up Git and deploying, I want a strict production-readiness audit.
 Do not redesign the UI or add new functionality.
@@ -170,12 +471,130 @@ Do not claim a check passed unless you executed it.
 Produce a report of all findings and identify any remaining problems.
 Do not make changes until I review the report.
 
-## Prompt 07 · 29 Dec 2026, 14:39 IST
+---
+
+**Claude Code · 14:35:01 IST**
+
+This is a read-only audit: my scripts go in the scratchpad, the build goes outside the project, and I'll hash every project file before and after to prove nothing changed. First, the data, logic, security and command checks, with the independent parts run in parallel.
+
+---
+
+**Claude Code · 14:37:14 IST**
+
+The audit confirmed two real bugs: a malformed link (`#%`) blanks the whole page, and hovering over the FY 2020-21 gap shows no tooltip. Next: the broken-data builds and the three widths.
+
+---
+
+**Claude Code · 14:39:09 IST**
+
+# Production-readiness audit
+
+**Verdict: don't set up Git yet.** The data and calculations are correct, but there is one blocker for Git, one crash, and one failure against your own requirement that every insight has source references. All three are small fixes.
+
+I changed nothing: all 39 project files (excluding `node_modules` and `dist`) have the same hashes before and after. Test builds went to a temporary folder.
+
+## Problems found
+
+| # | Severity | Problem | Evidence |
+|---|---|---|---|
+| 1 | **Blocker** | **Git will alter `filings.json`.** Git on this PC converts line endings (`autocrlf=true`), so a fresh clone no longer matches the original. The values survive, but the bytes don't. | In a trial clone, 1 of 53 tests failed: "is the file as supplied" |
+| 2 | **High** | **A malformed link blanks the whole page.** Any address ending in `#%` crashes the app, and there is no fallback screen. | `URIError: URI malformed`, from [Findings.tsx:26](src/ui/Findings.tsx:26) |
+| 3 | **High** | **Some insights have incomplete sources.** The summary's "2 losses" doesn't cite S1014 or S1129. The "+76.3%" card cites S1266 but not S1204. The director count leaves out S1130, which records Arvind Rao leaving. | [story.ts:38](src/pipeline/story.ts:38), [App.tsx:93](src/App.tsx:93) |
+| 4 | Medium | `.gitignore` doesn't cover `.env` files. None exist today. | Trial `.env` files showed up as ready to commit |
+| 5 | Medium | Searching "FY 2021-22" finds nothing, though the app writes years that way. "2021-22" works. | Browser and script |
+| 6 | Medium | Rows with unusable amounts are labelled "Used" in the register. Your real data isn't affected. | Broken-data build |
+| 7 | Low | Hovering over the FY 2020-21 gap shows no tooltip. The shaded band, legend and table do explain it. | Both charts |
+| 8 | Low | An empty dataset shows "Filed date unreadable to date unreadable" and "No rows match “”". Zero profit reads "a profit of ₹0". | Broken-data builds |
+| 9 | Low | Extra blank line at the end of `findings.ts`, which makes `git diff --check` fail. | [findings.ts:211](src/pipeline/findings.ts:211) |
+| 10 | Low | The JavaScript bundle is 811 kB (236 kB compressed), above Vite's warning size. | Build output |
+
+**Your decision:** `design/stitch` contains the 8 altered records. The app never uses them, but they would be public if you commit the folder to a public repo.
+
+## Data integrity
+| Check | Result |
+|---|---|
+| 19 records, 18 unique IDs | Pass |
+| App reads the original file | Pass |
+| No Stitch sample data in the app or build | Pass for the altered field names and the 403.0 figure |
+| Export keeps all 19 records and values | Pass |
+| Duplicate and superseded provenance | Pass: row 7 points to row 8, row 13 to row 14 |
+
+## Financial logic
+| Check | Result |
+|---|---|
+| S1042 profit | Pass: 410000 |
+| S1266 revenue | Pass: 112460000 |
+| S1171 selected, S1166 still accessible | Pass |
+| S1081 duplicate keeps both rows | Pass |
+| S1239 stays ₹8.91 lakh, excluded from growth | Pass |
+| FY 2024-25 growth not measured against S1239 | Pass: +76.3% over 2 years, from FY 2022-23 |
+| FY 2020-21 is a gap, not zero | Pass |
+| Loan wording uses filing dates | Pass |
+| Every insight has source references | **Fail**: all have some, but three are incomplete (#3) |
+
+## Functionality
+| Check | Result |
+|---|---|
+| Search by ID and form | Pass |
+| Search by financial year | **Partial** (#5) |
+| Navigation, all 6 sections | Pass |
+| Source windows, all 18 IDs | Pass: each matches the original |
+| Export | Pass for contents; see "Not tested" |
+| Timeline filters | Pass: 18, 12, 4 and 3 entries |
+| Charts | **Partial**: 8 of 9 years show a tooltip (#7) |
+| Empty and invalid data | **Partial**: 5 broken datasets, no crashes, some wrong wording (#6, #8) |
+
+## Responsiveness
+| Width | Result |
+|---|---|
+| 390px | Pass: no page overflow or clipped text; the menu and both tables scroll sideways |
+| 768px | Pass: only the yearly figures table scrolls sideways |
+| 1440px | Pass: nothing scrolls sideways |
+
+At 390px, small profit values have no chart label, but they appear in the table. Many filing ID buttons are under 24px tall, which is small for touch.
+
+## Security
+- **Frontend secrets:** none found, and the code uses no environment variables.
+- **Personal details:** your name, email and local paths don't appear in the files I searched or the build.
+- **Outside requests:** the page makes none when it loads.
+
+## Command outputs
+```text
+npm test             Test Files 3 passed (3) | Tests 53 passed (53) | exit 0
+npm run build        2956 modules transformed | built in 1.75s | exit 0 (chunk-size warning)
+npm ci (clean copy)  added 101 packages | 53 passed | build succeeded
+npm audit            found 0 vulnerabilities | exit 0
+git diff --check     fatal: not a git repository | exit 129
+  (trial repo)       src/pipeline/findings.ts:211: new blank line at EOF. | exit 2
+tests, fresh clone   1 failed | 52 passed (53)
+```
+
+## Not tested
+- A successful clipboard copy, because this preview browser blocks it.
+- Saving the export to disk. I checked the generated contents, not a saved file.
+- Real phones, Safari or Firefox.
+- A live host, since none has been chosen.
+
+I recommend fixing 1–9 and adding tests for 1, 2, 3 and 5. I'd leave the bundle size, since the app is one small page. None of this changes the design.
+
+Should I fix items 1–9 now?
+
+---
+
+## User prompt 07 · 29 Dec 2026, 14:39 IST
 
 Fix 1 to 9
 Fix all nine and add tests for 1, 2, 3 and 5; bundle size stays
 
-## Prompt 08 · 29 Dec 2026, 14:40 IST
+---
+
+**Session event · 14:40:12 IST**
+
+[Request interrupted by user]
+
+---
+
+## User prompt 08 · 29 Dec 2026, 14:40 IST
 
 Proceed with fixing all nine issues identified in the production-readiness audit.
 
@@ -224,7 +643,91 @@ Show me the exact files modified, test results and remaining limitations.
 
 Do not commit or push anything yet. I want to review the final audit first.
 
-## Prompt 09 · 29 Dec 2026, 14:49 IST
+---
+
+**Claude Code · 14:40:25 IST**
+
+I'll start with the code behind each fix.
+
+---
+
+**Claude Code · 14:44:33 IST**
+
+Every fix holds, and each regression test fails when its fix is undone. Now the layout measurements at all three widths, plus the reference screenshots from the production build.
+
+---
+
+**Claude Code · 14:45:10 IST**
+
+All three widths are clean. Last step: look at the saved screenshots, then repeat the final checks on the exact finished files and list every change.
+
+---
+
+**Claude Code · 14:46:03 IST**
+
+# All nine fixes are done
+
+All 88 tests and the production build pass, and `filings.json` keeps its original hash after a clean clone. **I haven't committed or pushed anything, and your project folder is still not a Git repository.** The Git checks ran in temporary trial repositories.
+
+## What was fixed
+
+| # | Fix |
+|---|---|
+| 1 | `.gitattributes` stops Git converting `Filings/filings.json`. |
+| 2 | Malformed links such as `#%` no longer crash the page. |
+| 3 | The summary, revenue story, growth card and director count now cite every filing they rely on. |
+| 4 | `.gitignore` covers environment files, keys and credentials, and still allows `.env.example`. |
+| 5 | Year search accepts 11 tested variants, including "fy 2021-22", "2021/22" and "FY21-22". |
+| 6 | Whether a filing was accepted and whether its amounts can be used are now decided separately. Unusable rows are never labelled "Used". |
+| 7 | FY 2020-21 now has a tooltip: "No accounts are labelled FY 2020-21. This is missing data, not zero." The charts' accessible labels explain the gap too. |
+| 8 | Empty data and zero values have clear wording, such as "neither a profit nor a loss (₹0)". |
+| 9 | The extra blank line is gone. |
+
+**Two more source gaps, also fixed under item 3:**
+- Each growth figure in the yearly table now shows "Compared with" and the earlier filing. This is the only visible addition to the layout.
+- The loan warning now cites S1171 and S1204, which its text already mentioned.
+
+**Stitch files:** the generated code is now ignored by Git but still on your PC in `design/stitch`. The public [design/README.md](design/README.md) has the colours, fonts, layout notes and screenshots of your app. I left out Stitch's own screens because they show some of the altered wording.
+
+## Results
+
+```text
+npm test               4 files, 88 passed (was 53) | exit 0
+npm run build          2957 modules, built in 1.65s | exit 0 (same size warning)
+git diff --check       no problems | exit 0 (trial repository)
+tests in clean clone   88 passed
+SHA-256, project       ba2e47f2f4185975d3f34483f1397baf8e0a6db06c57d84d1baddd862dadff1c
+SHA-256, clean clone   ba2e47f2f4185975d3f34483f1397baf8e0a6db06c57d84d1baddd862dadff1c
+Staged files           44; no credentials, no Stitch code
+```
+
+- **Regression tests:** I undid fixes 1, 2, 3 and 5 one at a time, and the new tests failed each time.
+- **Credentials:** dummy `.env`, key and credential files were all correctly ignored.
+- **Screen sizes:** there is no page overflow or clipped text at 390, 768 or 1440px, and no console errors. Wide tables still scroll sideways at 390px, as does the yearly table at 768px.
+
+## Files changed
+
+- **New (7):** `.gitattributes`, `src/ui/fragment.ts`, `tests/regressions.test.ts`, `design/README.md` and three images in `design/screenshots/`
+- **Pipeline (6):** `derive.ts`, `findings.ts`, `format.ts`, `index.ts`, `story.ts`, `types.ts`
+- **Interface (10):** `App.tsx`, `index.css`, and in `src/ui`: `common.tsx`, `ExportDialog.tsx`, `Figures.tsx`, `Findings.tsx`, `People.tsx`, `Register.tsx`, `SourceDialog.tsx`, `Timeline.tsx`
+- **Docs and settings (3):** `README.md`, `docs/DECISIONS.md`, `.gitignore`
+
+The build also refreshed `dist`, which Git ignores. No financial calculation changed.
+
+## Remaining limitations
+
+- **Not tested:** a successful clipboard copy, saving the export as a real file, real phones, Safari, Firefox and a live host.
+- **Export format:** each row has two new fields, `reconciliation` and `calculation_use`. The original records inside are unchanged.
+- **Tests need Git installed**, because one makes a real commit and clone.
+- **Manual uploads:** `.gitignore` only protects Git. If you zip or drag-and-drop the folder, leave out `design/stitch`.
+- **Bundle size:** 813 kB (237 kB compressed). It grew by about 2 kB from these fixes.
+- **Small touch targets:** many filing ID buttons are still under 24px tall. I left them because fixing that would change the design.
+
+Once you've reviewed this, should I set up Git in the project and make the first local commit, without pushing?
+
+---
+
+## User prompt 09 · 29 Dec 2026, 14:49 IST
 
 REFERENCE-DRIVEN DESIGN RESEARCH:
 I am providing five real portfolio websites as visual design references.
@@ -266,7 +769,21 @@ Before modifying code, present:
 
 I will review your reasoning before implementation.
 
-## Prompt 10 · 29 Dec 2026, 14:49 IST
+---
+
+**Claude Code · 14:49:10 IST**
+
+I'll open all five sites in the browser and measure their real fonts, colours, layout and motion. No project files will change in this step.
+
+---
+
+**Session event · 14:49:15 IST**
+
+[Request interrupted by user]
+
+---
+
+## User prompt 10 · 29 Dec 2026, 14:49 IST
 
 REFERENCE-DRIVEN DESIGN RESEARCH:
 I am providing six real portfolio websites as visual design references.
@@ -309,7 +826,165 @@ Before modifying code, present:
 
 I will review your reasoning before implementation.
 
-## Prompt 11 · 29 Dec 2026, 14:56 IST
+---
+
+**Claude Code · 14:49:55 IST**
+
+I'll open all six sites in the built-in browser, look at each one, and pull the real fonts, colours, spacing and motion from the rendered pages. No code changes this turn.
+
+---
+
+**Claude Code · 14:50:23 IST**
+
+All six load. Next: a screenshot of each at desktop size, plus a measurement script that reads the real type, colour, spacing and motion values.
+
+---
+
+**Claude Code · 14:52:08 IST**
+
+I've now seen all six rendered. Second pass: the middle sections I scrolled past, hover states and menus, dark mode, and mobile views.
+
+---
+
+**Claude Code · 14:54:48 IST**
+
+# Design research and redesign proposal
+
+I opened all six sites in the browser at desktop and 390px widths, and **no code has changed**. My recommendation is to borrow their discipline (strong scale contrast, one accent colour, one clear idea) and almost none of their motion.
+
+**What I couldn't fully inspect:**
+- **ksakhuja.in** redirects to `/studio`. I saw the room, the desktop and one project window.
+- **suvraneel** was checked on `/work` only.
+- **bhavyadhanwani** hides its font names, so I describe those fonts by look.
+- I didn't play audio or use a real phone.
+- On phones I saw only the opening screens.
+
+## 1. Research findings
+
+| Website | Design characteristic | What we can borrow | How to adapt it to FileSure |
+|---|---|---|---|
+| **ksakhuja.in** | A photographic desk whose laptop opens a full Windows XP desktop, in Tahoma and Trebuchet. Every detail serves one idea. | One idea carried through everything. Shortcuts past the show: "Résumé" and "Skip to desktop". | Our idea is **the annotated file**: each statement has its evidence beside it. The conclusion comes first, with nothing to click through. |
+| **vatsal.runs-on.dev** | Near-black page with one lime accent. Inter Tight up to 81px, Instrument Serif for quotes, 11px JetBrains Mono for labels. The menu marks your section. | Three type roles. A plain ruled list for "Everything else". | Serif for conclusions, sans for data, mono for filing IDs. Points to check become a ruled list. |
+| **bhavyadhanwani.dev** | White, black and lime only. Very wide headings (up to 89px) against 13px labels. An experience line fills as you scroll. | Extreme restraint with colour. Big jumps in size. Position markers such as "02 / 05". | One accent, used only for evidence. A static timeline line with no scroll effect. |
+| **kannukrishnasharma** | Anton at about 200px, tightly spaced, against 12px labels. Black, grey and red. Hovering a service row inverts it. | Confident headings. Section title on the left, ruled rows on the right. Clear row hover. | Full-width rows with a light tint on hover. |
+| **rayaan.dev** | Playfair Display headings with Inter body text. Pale mint and one plum accent. Pixel-art scenery and drifting particles. | An editorial serif with a neutral sans, in a calm light palette. | The closest type match. We would use a sturdier, less fashionable serif. |
+| **suvraneel /work** | Dates in a left gutter, a thin vertical line, organisation label, role, then details. | **The best structural match.** You can scan by date or by content. | Our timeline: filing date in the gutter, event beside it, filing ID at the edge. |
+
+**Section transitions:** vatsal wipes lime tiles across the page, bhavya pins sections in place, kannu cuts hard between black and grey, and rayaan scrolls past layered scenery. suvraneel uses only spacing and thin lines, which suits us best.
+
+### Why they feel art-directed
+1. **They commit to one idea** and drop what doesn't fit.
+2. **Sizes contrast sharply.** Kannu goes from about 200px to 12px with little between.
+3. **Colour is rationed.** On bhavya, 10 of about 400 text elements use the accent.
+4. **Layouts are uneven on purpose**, instead of rows of equal cards.
+5. **The material is their own**: portraits, illustrations and objects.
+
+### Where they fail as products
+- **vatsal:** the page is 24,718px tall, and some text stays faded until you scroll.
+- **kannu:** the fixed menu overlapped a service title. On mobile, the hero was still blurred after 5 seconds.
+- **bhavya:** scrolling showed a large blank area before the work appeared, and later entries sit in pale grey.
+- **rayaan:** particles drift over body text.
+- **rayaan and kannu** hide the normal cursor.
+- **suvraneel:** the desktop menu shows unlabelled icons until you hover.
+
+### What this shows about our page
+| Measured on FileSure now | Problem |
+|---|---|
+| 97% of text elements are 12–15px | Almost no hierarchy |
+| 19 bordered cards and 34 chips | Everything carries equal weight |
+| Four equal number cards at the top | The most template-like part of the page |
+| Red marks losses, doubtful units, serious points **and** a fall in revenue | **A credibility problem:** a real loss and an uncertain figure look the same |
+| Teal marks both profit and "Used" | Colour has no fixed meaning |
+| Filing ID buttons are 22px tall | Hard to tap |
+
+## 2. Principles selected
+
+1. **Conclusion, then figure, then evidence**, in that order everywhere.
+2. **Evidence sits beside the claim**, in a consistent margin. This is our signature.
+3. **Each colour has one meaning.**
+4. **Doubt never looks like loss.** Doubt also gets a hollow marker and a written label.
+5. **Lines and space before boxes.** A box means something opens or needs attention.
+6. **Large type for a few things only:** the company, the main conclusion and the main figure.
+7. **Motion only explains a change**, and nothing waits for scrolling.
+
+## 3. Principles rejected
+
+| Rejected | Why |
+|---|---|
+| Scroll-driven reveals, pinned sections, smooth-scroll takeover | A CA needs to jump, search and print. Hidden content looks like missing data. |
+| Themed worlds (desk, XP, pixel scenery) | They compete with the records and suggest play. |
+| Particles, 3D objects, music, custom cursors | Distracting, heavier to load, and no help in reading a filing. |
+| Black background with neon | Tiring for long tables and poor in print. |
+| 200px or all-capital headings | They push figures off the screen and slow reading. |
+| Icon-only menu | Labels are faster and clearer. |
+| Animated number counters | They briefly show **false financial values**. |
+| Gradients, glows, glass effects | Decoration without meaning, and a common AI-generated look. |
+| Dark mode | It doubles the checking for little benefit now. |
+
+## 4. Proposed design system: "The annotated file"
+
+**Type**
+
+| Role | Font | Size (desktop / mobile) |
+|---|---|---|
+| Company name | Source Serif 4 | 56 / 36px |
+| Main conclusion | Source Serif 4 | 28 / 22px |
+| Section title | Source Serif 4 | 32 / 26px |
+| Main figure | Inter, aligned digits | 48 / 36px |
+| Body | Inter | 16px |
+| Tables | Inter, aligned digits | 14px |
+| Filing IDs and source records | Spline Sans Mono | 13px |
+
+The serif is the only new font, bundled locally. Figures stay in Inter so digits line up. I'd check that the serif's ₹ renders properly before using it.
+
+**Colour** (contrast measured on the page background)
+
+| Colour | Only meaning | Contrast |
+|---|---|---|
+| Ink `#14213D` | Text, filed figures, profit | 15.2 |
+| Grey `#4A5568` | Supporting text | 7.2 |
+| Teal `#00625B` | Evidence and links | 6.9 |
+| Ochre `#8A4B00` | Doubtful or needs checking | 6.5 |
+| Red `#B42318` | Losses and negative values | 6.2 |
+| Paper `#FBF9F4`, line `#D9D3C5` | Background and dividers | n/a |
+
+All text colours pass the 4.5 accessibility minimum. **Profit moves from green to ink**, because a positive number isn't automatically good news.
+
+**Layout:** maximum width 1200px, with about 8 columns for content and 4 for evidence. Spacing steps are 4, 8, 16, 24, 40, 64 and 96px, and corners are 2–4px. There are no shadows except on pop-up windows.
+
+**Motion:** 120–180ms for hover, expanding rows and pop-ups. Following a link to a point briefly tints it. All of it switches off when the device asks for reduced motion.
+
+**Touch:** filing IDs get a tap area of at least 32px.
+
+## 5. Section-by-section plan
+
+| Section | Now | Proposed |
+|---|---|---|
+| **Header** | Logo, search, export, menu | Same functions, quieter styling, one line under the current section |
+| **Opening** | Title and four equal cards | Company name, then the summary sentence in large serif. Revenue is the main figure, with profit and directors in a ruled strip. "4 points to check before relying on these figures" sits directly below. The sample-data notice stays visible. |
+| **Story** | One large card with ID chips | Open text with evidence in the margin. On phones, evidence sits under each paragraph. |
+| **Figures** | Two equal charts and a legend box | A larger revenue chart with labels on the chart itself. Profit sits below on the same year axis, so years line up. S1239 stays hollow and ochre, and the FY 2020-21 gap is labelled in place. |
+| **Yearly table** | Sideways scroll on phones | Year column stays fixed while the rest scrolls. Losses are red, doubtful values ochre. |
+| **Needs checking** | Stacked bordered cards | Numbered ruled rows showing severity, issue and filings affected. Each opens to show details and original values. |
+| **Timeline** | One long list (2,036px tall) | Date gutter, thin line, event, evidence. Grouped by **calendar year filed**, so it isn't confused with financial years. |
+| **People and capital** | Four equal cards | Two ruled lists: people, then capital and loans |
+| **Register** | Table | Kept as the plainest section, with tighter rows and a fixed header |
+| **Source window** | Pop-up | Kept, restyled as a record sheet with the original data most prominent |
+
+**What stays the same:** the pipeline, every figure, the sources, the search, the export and `filings.json`. All 88 tests must still pass, and I'd recheck 390, 768 and 1440px.
+
+**Main risks:** the evidence margin gets tight between about 1024 and 1200px, so it would move under the text there. The new font adds some download size.
+
+## Decisions I'd like you to check
+1. **Profit in ink, not green.** Some business owners expect green, but I think neutral is more honest.
+2. **One serif for headings.** It moves away from your Stitch design, which used Inter throughout.
+3. **Ochre for all serious points.** Red is stronger, but it makes doubt look like loss.
+
+Do you approve this direction, including those three choices, so I can start the redesign?
+
+---
+
+## User prompt 11 · 29 Dec 2026, 14:56 IST
 
 I approve the complete "The Annotated File" design direction.
 I agree with all three decisions:
@@ -346,7 +1021,105 @@ Run tests, production build and responsive checks after implementation.
 Do not push to GitHub or deploy yet.
 I want to review the redesigned application before deployment.
 
-## Prompt 12 · 29 Dec 2026, 15:08 IST
+---
+
+**Claude Code · 14:56:11 IST**
+
+Before touching any files, the Git checkpoint: checking for an existing commit, the dataset hash and exactly what would be included.
+
+---
+
+**Claude Code · 14:56:27 IST**
+
+There's no commit yet, so I'll create the checkpoint now. It only commits if the staged files pass every exclusion check, the hash matches and all 88 tests pass.
+
+---
+
+**Claude Code · 14:58:51 IST**
+
+Now the charts, investigation rows, archival timeline, people lists and register.
+
+---
+
+**Claude Code · 15:00:33 IST**
+
+The opening works. Next, the remaining sections at 1440px.
+
+---
+
+**Claude Code · 15:01:43 IST**
+
+The "390" capture reported a 478px viewport, so something is genuinely stretching the page on phones. I'll find it while viewing the desktop shots.
+
+---
+
+**Claude Code · 15:03:15 IST**
+
+Phone width is now a true 390px. Viewing it end to end.
+
+---
+
+**Claude Code · 15:05:43 IST**
+
+Everything works; the one failure is my new test expecting `-25%` where the app writes a decimal. I'll confirm that and look at the final captures.
+
+---
+
+**Claude Code · 15:06:02 IST**
+
+All widths look right. One last wording polish on the phone timeline, then new README screenshots and the final full verification, including proof that the financial engine is untouched.
+
+---
+
+**Claude Code · 15:06:49 IST**
+
+The Annotated File redesign is built and ready for you to review. It's open in the browser pane at `http://localhost:5174/`. Nothing has been pushed or deployed.
+
+## The sixth reference
+The design research message listed six addresses, with ksakhuja.in as number 1, so I inspected it with the others. You meant five, so **it's now excluded from the inspiration analysis**. The approved design doesn't change, because its main ideas come from the other five:
+- **Evidence margin and dated timeline:** suvraneel
+- **Serif and sans pairing:** rayaan and vatsal
+- **Limited colour:** bhavyadhanwani
+- **Ruled rows:** kannukrishnasharma
+
+## Git checkpoint
+- **Commit:** there was no Git history, so I committed the audited version locally as `ec298d3` on `main`.
+- **Excluded files:** I checked the files going into the commit. It contains no Stitch code, credentials or altered datasets.
+- **Dataset:** the `filings.json` hash matched before and after the redesign.
+- **Redesign:** it sits uncommitted on a new branch, `annotated-file-redesign`, so the two versions are easy to compare.
+
+## What changed
+| Section | Now |
+|---|---|
+| **Opening** | Company name and conclusion in serif, one main figure, then the points to check first |
+| **Evidence** | Beside each statement from 1200px wide, and under it on smaller screens |
+| **Charts** | Labels on the chart itself and matching year axes. The FY 2020-21 gap is marked, and S1239 is shown as filed and as if in crores. |
+| **Needs checking** | Numbered rows that open to show the reasoning and original values |
+| **Timeline** | Grouped by year filed; hollow markers show unresolved points |
+| **Register** | Plain ruled table with a header that stays visible on desktop |
+
+**Changes from the plan:**
+- A fall in revenue is now ink, because it isn't a loss.
+- The opening strip says "4 points to check first", because the summary above it already says "before relying on these figures".
+
+## Checks
+- **Tests:** all 88 original tests pass unedited, plus 5 new ones for the colour and evidence rules.
+- **Financial engine:** the pipeline code is identical to the checkpoint.
+- **Production build:** it succeeds, with the same large-file warning as before. The main script is about the same size, and the new font adds one or two files of 41–54 kB.
+- **Screen sizes:** there's no sideways overflow or console error at 390, 768 or 1440px. Buttons and links are at least 32px tall.
+- **Interactions:** source records, search, filters, chart tooltips, links to points and reduced motion all worked in Edge.
+
+**Not tested:** Safari, Firefox, a real phone, copying to the clipboard and downloading the export file.
+
+**Page length:** the page is longer than before at desktop width, about 8,900px against 7,600px, because of the larger text and spacing.
+
+I also updated the README, design notes, decision log and screenshots.
+
+After your review, should I commit the redesign locally on the `annotated-file-redesign` branch, or do you want changes first?
+
+---
+
+## User prompt 12 · 29 Dec 2026, 15:08 IST
 
 We have completed the "The Annotated File" visual redesign of FileSure.
 The visual direction is approved, but I want to take the experience one step further.
@@ -492,7 +1265,98 @@ Finally:
 
 Do not commit or push anything yet.
 
-## Prompt 13 · 29 Dec 2026, 15:10 IST
+---
+
+**Claude Code · 15:08:27 IST**
+
+I'll inspect the implementation and propose an architecture first. No files will change in this step.
+
+---
+
+**Claude Code · 15:09:27 IST**
+
+# Motion proposal: "Every conclusion has evidence"
+
+I've inspected the code and **changed no files**. I recommend building this with **no animation library**: CSS, SVG and the browser's own animation tools cover everything here. The financial engine can also stay untouched, because it already produces nearly everything the source panel needs.
+
+## What I found
+- The page has **104 filing references**, and every one goes through a single component (`IdButton`). The evidence trail can be connected there.
+- The current source window is centred and dims the page, so it hides the claim. A trail needs the claim visible, so the window has to be replaced.
+- React 19 and Recharts 3 are installed, with no animation library.
+
+## Signature 1: evidence trail
+**What happens on click**
+1. The claim gets a thin teal underline.
+2. A line draws from the claim to the right edge as the panel slides in. The whole move takes about 0.4 seconds, and the panel text is never held back.
+3. The same filing is marked in the timeline and register.
+4. Escape or Close reverses it and returns keyboard focus to the reference you clicked.
+
+**Panel contents, in order**
+1. The claim being traced, with steps through its other filings, such as "2 of 3".
+2. Filing ID, form and filing date.
+3. Status, and separately any flags. S1239 is both active *and* flagged, so one label would mislead.
+4. Values as filed, then the conversion.
+5. How it was used, and why.
+6. The complete original JSON, opened with a button.
+
+**For S1239**, the panel shows 8.91 lakhs as filed, its conversion to ₹8,91,000, the unit warning and why it's left out of trusted growth. The crores reading is marked unverified. All of this comes from the report, with nothing typed in.
+
+**Layout:** at 1440px, a 416px panel covers exactly the evidence margin and leaves the claim readable. Below 1200px there is no margin, so I'd use the bottom sheet there. That means **tablets get the sheet too**, because a side panel at 768px would cover the claim.
+
+## Signature 2: charts
+- **Drawing:** Recharts works out the final shapes, and a left-to-right reveal uncovers them. The line is never drawn at a false value, and the FY 2020-21 gap stays empty. Markers appear as the reveal reaches them.
+- **Profit and loss:** bars grow from the zero line, with losses going down. **Value labels show their final number from the start.**
+- **Choosing a year:** the year labels become real buttons shared by both charts, so they work by keyboard and touch. A strip then lists that year's filings, with links to the timeline and register. The page won't scroll by itself.
+
+The timeline is grouped by *year filed*, but charts use *financial years*. FY 2019-20 accounts were filed in 2021, for example. Choosing a year will therefore highlight filings **labelled** with it, wherever they sit. FY 2020-21 will say that no accounts carry that label.
+
+## Signature 3: timeline
+- The vertical line draws once as the section arrives, and markers settle in a short stagger.
+- Event text stays readable throughout; only its position shifts by a few pixels.
+- Selecting an event highlights it and opens its evidence.
+
+## Where I'd adjust the brief
+| Request | Recommendation |
+|---|---|
+| Section headings reveal | Draw the ruled line above each heading and keep the heading visible. Fading every heading is the generic effect you ruled out. |
+| Staggered page entrance | Opening section only, once, under 0.6 seconds, with figures readable from the first frame |
+| Line on mobile | A short line down to the sheet, with the claim moved above it. The sheet covers too much for a long trail. |
+
+## Shared motion rules
+| Use | Time |
+|---|---|
+| Hover | 120ms |
+| Expanding rows | 220ms |
+| Panel, sheet and trail | 360ms |
+| Chart reveal | 900ms, once |
+
+Everything uses one easing curve. With reduced motion, all states appear instantly and the trail is a still line. If a script fails, the content is still visible.
+
+## Files
+| File | Change |
+|---|---|
+| `src/ui/trace.ts` (new) | Turns the report into panel content; plain logic with its own tests |
+| `src/ui/EvidencePanel.tsx`, `Trail.tsx` (new) | Panel or sheet, and the line |
+| `src/ui/selection.tsx` (new) | Selected claim, filing and year |
+| `src/ui/motion.ts` (new) | Shared timings and "seen once" detection |
+| `src/ui/SourceDialog.tsx` | Replaced by the panel |
+| `common`, `App`, `Charts`, `Figures`, `Findings`, `Timeline`, `People`, `Register`, `Header`, `Dialog`, `index.css` | Connect to the above |
+| `src/pipeline/*`, `filings.json` | **No changes** |
+
+**One limit:** the engine stores a formula for figures and percentages, but not for narrative sentences. For those, the panel will show the filed values, conversions and usage, and won't invent a formula.
+
+## Stages
+1. **Evidence trail**, then stop for your review.
+2. **Charts and year selection**, then stop.
+3. **Timeline, page entrance and hover**, then the full final checks.
+
+Each stage ends with all 93 tests, a production build, and keyboard, reduced-motion and 390/768/1440px checks. The visual redesign is still uncommitted, so I'll save a copy of the current state outside the project before each stage. That way any stage can be undone without losing the redesign.
+
+Do you approve this architecture, including the bottom sheet on tablets and the three adjustments, so I can start Stage 1, the evidence trail?
+
+---
+
+## User prompt 13 · 29 Dec 2026, 15:10 IST
 
 Approved. Start Stage 1: Evidence Trail.
 One additional requirement:
@@ -511,7 +1375,72 @@ Before editing, preserve the current approved redesign as a local rollback check
 Implement Stage 1 only. Do not start chart animations or timeline animations yet.
 Stop after Stage 1 and show me the actual implementation for review.
 
-## Prompt 14 · 29 Dec 2026, 15:28 IST
+---
+
+**Claude Code · 15:11:05 IST**
+
+Approved. First the rollback checkpoint, plus reading the story logic, since "which part does each filing support" has to come from how each sentence was built.
+
+---
+
+**Claude Code · 15:11:21 IST**
+
+Checkpoint saved locally (`5dc5f25`). Reading the story logic.
+
+---
+
+**Claude Code · 15:12:59 IST**
+
+The pipeline exposes everything needed to say what each filing contributes, so roles can be worked out from the report instead of typed in. Building the logic first: pure functions, no UI.
+
+---
+
+**Claude Code · 15:14:10 IST**
+
+Claim logic passes, including exact S1239 wording. Now the panel, sheet, trail and all the reference connections.
+
+---
+
+**Claude Code · 15:22:38 IST**
+
+**Stage 1, the Evidence Trail, is built and open in the browser pane for your review.** Nothing is committed or pushed, and I haven't started any chart or timeline animation. To undo it, go back to the local checkpoint `5dc5f25`.
+
+## What to try
+1. **Under "Revenue" in the story, click `S1239`.** A line runs from the sentence to the filing in the panel.
+   - The panel shows `8.91 lakhs` as filed, the conversion to ₹8,91,000, and the Active and Flagged labels.
+   - It says why the filing is left out of trusted growth. The "if crores" reading is marked unverified and not used.
+2. **Click any filing under the opening summary.** All eight filings are listed, each with the part it supports, such as "Gives the starting revenue" or "Not counted". The panel states: "This rests on 8 filings together. No single one proves it."
+3. **Click `S1081`.** It shows both source rows, including the duplicate. "Show original JSON" opens both complete records.
+4. **Narrow the window below 1200px.** The panel becomes a bottom sheet.
+
+## Checks
+| Check | Result |
+|---|---|
+| Tests | All 102 pass: the 93 existing ones, unedited, and 9 new |
+| Every filing reference (117) at 390, 768, 1024, 1200 and 1440px | Claim stays readable, the line reaches the panel or sheet, and focus and scroll position return |
+| Keyboard | Enter opens, Tab stays inside, Escape closes |
+| Background scrolling | Locked, with no sideways jump |
+| Production build | Succeeds; JavaScript grew about 21 kB (6.5 kB compressed) |
+| Financial engine and `filings.json` | Unchanged |
+
+The checks also caught claims hidden inside sideways-scrolling tables on small screens. Those tables now scroll to show the claim, then return to where they were.
+
+## Limits
+- I tested in Edge only, not Safari, Firefox or a real phone. Some browsers may close the panel instantly instead of sliding it.
+- I checked the end positions and still images, not how the motion feels, so please judge that yourself.
+- On desktop, the open panel covers Export and part of the search box.
+- When a claim would sit under the panel, as in "People and capital", the page slides left and part of the left column goes off screen until you close it.
+
+## Files
+- **New:** [claims.ts](src/ui/claims.ts) (what each filing supports), [EvidencePanel.tsx](src/ui/EvidencePanel.tsx), [useTrail.ts](src/ui/useTrail.ts) and [claims.test.ts](tests/claims.test.ts)
+- **Changed:** `App`, `common`, `Dialog`, `Figures`, `Findings`, `People`, `Register`, `Timeline` and `index.css`
+- **Removed:** `SourceDialog.tsx`, replaced by the panel
+
+Do you approve Stage 1 as it is, or would you like changes before I start the Stage 2 charts?
+
+---
+
+## User prompt 14 · 29 Dec 2026, 15:28 IST
 
 Before starting Stage 2, fix the two remaining Stage 1 usability issues.
 
@@ -546,7 +1475,93 @@ Do not change the financial engine, filing data or existing design direction.
 Do not start Stage 2.
 Show me the corrected Stage 1 implementation and browser screenshots before proceeding.
 
-## Prompt 15 · 29 Dec 2026, 15:47 IST
+---
+
+**Claude Code · 15:29:02 IST**
+
+Both problems have one cause: the panel is a modal that locks out the whole page. The fix is to make it non-modal and dock it below the header. It must also never cover the claim, so nothing needs sliding. First, the header, search and dialog code.
+
+---
+
+**Claude Code · 15:30:26 IST**
+
+Now the regression tests: pure tests for the docking rule, and a real-browser suite with actual mouse and key input at all five widths, against the production build.
+
+---
+
+**Claude Code · 15:34:31 IST**
+
+Every reference now passes at all five widths. Two interaction checks are left; I need to see whether the section jump is a real bug.
+
+---
+
+**Claude Code · 15:35:58 IST**
+
+All 120 pass. Next I'll prove the new tests catch the original faults by briefly reintroducing them, and capture screenshots with motion on.
+
+---
+
+**Claude Code · 15:37:57 IST**
+
+The tests catch the old faults, and I've restored the files. Now the screenshots.
+
+---
+
+**Claude Code · 15:40:26 IST**
+
+Everything passes, but one earlier timeout was intermittent, and passing once doesn't explain it. I'll repeat the interaction tests under load to catch it.
+
+---
+
+**Claude Code · 15:42:31 IST**
+
+Twenty-five clean runs out of 25, where most were failing before. Now a short docs update, then the final full suite, build and fresh screenshots.
+
+---
+
+**Claude Code · 15:45:12 IST**
+
+The new test failed before the fix (the page jumped about 400px over four letters) and passes now. Last look at the search shot, then I'll hand over the images.
+
+---
+
+**Claude Code · 15:45:26 IST**
+
+**Both Stage 1 issues are fixed.** All 122 tests pass and the production build succeeds. The app is open at "People and capital", and screenshots at all five widths are above. Nothing is committed or pushed, and Stage 2 has not started.
+
+## What changed
+- **Header:** the panel now opens below the header, so navigation, search and Export stay visible and working. Export opens over the panel, and closing it leaves the panel open.
+- **Positioning:** the page never moves sideways. The panel opens on the right unless that would cover the claim, as with Capital, Loans and Directors, where it opens on the left. Below 1200px it is still a bottom sheet. The page scrolls up or down only if the claim would otherwise be covered.
+
+## Other faults I found and fixed
+- **Line through a figure:** the evidence line from "Directors" ran through "₹1.02 crore", as if it were struck out. Lines now go around other text.
+- **Search moved the page:** each letter typed scrolled the page, about 400px over four letters.
+- **Search covered the navigation:** the "Show matching rows" box stayed open over the links on small screens. It now shows only while you search.
+- **Quick reopening:** opening another filing right after closing one could shut the new panel.
+
+## Checks at 1440, 1200, 1024, 768 and 390px
+| Check | Result |
+|---|---|
+| All 117 filing references open the right filing, with the claim readable | Pass |
+| Header controls uncovered and page not moved sideways | Pass |
+| Export, search and section links work with the panel open | Pass |
+| Escape closes the panel and focus returns to the reference | Pass |
+| Page and table scroll positions restored | Pass |
+
+These run as regression tests in a real browser, as part of `npm test`. I put the two original faults back temporarily, and the tests failed as they should. The financial engine and `filings.json` are unchanged.
+
+## Limits
+- With the panel open, Tab moves between the header and the panel, not the page behind. You can still click another reference that is in view to switch to it.
+- Pressing Enter in search, or choosing a section link, closes the panel so you can see where you went.
+- The browser tests need Chrome or Edge and are skipped without one. I have only run them in one of those, not in Safari, Firefox or on a real phone.
+
+The main changes are in [EvidencePanel.tsx](src/ui/EvidencePanel.tsx), [useTrail.ts](src/ui/useTrail.ts), [dock.ts](src/ui/dock.ts) and [Header.tsx](src/ui/Header.tsx). The new tests are in [evidence.test.ts](tests/browser/evidence.test.ts) and [dock.test.ts](tests/dock.test.ts).
+
+Do you approve the corrected Stage 1, so I can start the Stage 2 charts?
+
+---
+
+## User prompt 15 · 29 Dec 2026, 15:47 IST
 
 Stage 1 is approved.
 Proceed with Stage 2: Financial Chart Animations and Cross-Page Year Selection.
@@ -569,7 +1584,71 @@ Do not start Stage 3.
 Stop after Stage 2 and show me the actual implementation and screenshots for review.
 Do not commit, push or deploy.
 
-## Prompt 16 · 29 Dec 2026, 15:58 IST
+---
+
+**Claude Code · 15:47:55 IST**
+
+Starting Stage 2. First, how the charts, table, timeline and register are built now. Since you've asked for no commits, I'll keep a copy of approved Stage 1 outside the project as a rollback point.
+
+---
+
+**Claude Code · 15:50:50 IST**
+
+Compiles, and the fast tests pass. Looking at it at several widths, including mid-animation, before writing browser tests.
+
+---
+
+**Claude Code · 15:55:20 IST**
+
+All pass, with real touch events. Now docs, a check that the tests catch the faults I saw, then the full suite, build and screenshots.
+
+---
+
+**Claude Code · 15:56:16 IST**
+
+148 pass and the tests catch the faults. Final screenshots at all five widths.
+
+---
+
+**Claude Code · 15:57:59 IST**
+
+**Stage 2 is built and open at the charts in the browser pane.** All 148 tests pass and the production build succeeds. Nothing is committed, pushed or deployed, and Stage 3 has not started.
+
+## What to try
+1. **Reload and scroll to the charts.** The revenue line draws in year order, and the profit and loss columns grow from zero. Every point and value is already there; only the shapes move, and only once.
+2. **Choose FY 2019-20** under the revenue chart, or click or tap a column. The marker slides to that year in both charts, and its figures appear below.
+3. **Scroll to the timeline and register.** That year's filings are tagged there, and you can clear the year from either place.
+
+## Your requirements
+| Requirement | How it works |
+|---|---|
+| FY 2020-21 gap | The line breaks there; choosing the year says "missing data, not zero" |
+| S1239 | Keeps its hollow markers, never joins the line, and its revenue change reads "Withheld" |
+| Misleading growth | Every percentage names the years it compares |
+| Zero baseline | Profits stand on it and losses hang from it |
+| Mouse, touch, keyboard | The years are real radio buttons, so the arrow keys work |
+| Reduced motion | Finished charts show at once |
+| Evidence trail | All Stage 1 tests still pass; choosing a year closes an open panel |
+
+**Financial year and calendar year stay separate.** A solid tag, "For FY 2019-20", means the filing carries that label. An outlined tag, "Filed during FY 2019-20", appears only on filings with no year label. The FY 2019-20 accounts were filed in January 2021, so the page tells you to look under 2021.
+
+## One figure I removed
+The table showed **+423.9%** revenue growth for FY 2017-18. It was measured from FY 2016-17, which may be a part-year, so it now reads "Not shown" with that reason. The financial engine and `filings.json` are unchanged.
+
+## Checks and limits
+- Year marking and mouse, touch and keyboard selection were tested in a real browser at all five widths. The animation and reduced-motion tests ran at 1440px only.
+- I checked the animation by measurement and still images, so please judge how it feels.
+- On phones each year button is 32px wide and 44px tall, which is the most that fits nine years.
+- The space for a year's figures is a fixed height so the page doesn't jump, which leaves some blank space for FY 2020-21.
+- Safari, Firefox and a real phone are still untested.
+
+The main files are [Charts.tsx](src/ui/Charts.tsx), [YearSelection.tsx](src/ui/YearSelection.tsx) and [years.ts](src/ui/years.ts), with tests in [years.test.ts](tests/years.test.ts) and [browser/years.test.ts](tests/browser/years.test.ts).
+
+Do you approve Stage 2, or would you like changes before Stage 3?
+
+---
+
+## User prompt 16 · 29 Dec 2026, 15:58 IST
 
 Stage 2 is approved conceptually. Before proceeding to Stage 3, make two small refinements:
 
@@ -608,7 +1687,60 @@ Run the entire test suite and production build.
 Do not start Stage 3 until these checks pass.
 Do not commit, push or deploy.
 
-## Prompt 17 · 29 Dec 2026, 16:05 IST
+---
+
+**Claude Code · 15:59:07 IST**
+
+Approach for phones: the picker gets its own row of full-size buttons that scrolls sideways, with "All" pinned at the left. The chart itself doesn't scroll, so the whole trend stays in view, and it gets its own year axis back. Where 44px columns fit, the picker stays aligned as the axis.
+
+---
+
+**Claude Code · 16:01:14 IST**
+
+The theory held: picker taps now work every time. The remaining failure is my test clicking a year that's scrolled out of the row. It needs to bring it into view first, as a person would.
+
+---
+
+**Claude Code · 16:01:46 IST**
+
+The checks catch hidden labels. I'll confirm the clipping check separately, then run the full suite, build and screenshots.
+
+---
+
+**Claude Code · 16:04:07 IST**
+
+**Both refinements are done, and every check passes.** The full suite of 152 tests passes and the production build succeeds. Stage 3 has not started, and nothing is committed, pushed or deployed. The page is open at the charts in the browser pane; narrow the window below 640px to see the new phone selector.
+
+## 1. Phone year selector
+- **Size:** on phones each year button is now 76 × 44px, up from 32 × 44px. Every button is at least 44 × 44px at all five widths tested.
+- **Scrolling:** all nine years sit in a row that scrolls sideways, and a half-visible button shows there is more. "All" stays pinned at the left.
+- **Selected year:** it is solid dark, and the row scrolls to show it, even when you pick the year by tapping a chart.
+- **Accessibility:** they are still real radio buttons, so arrow keys and screen reader labels work as before.
+- **Chart:** it doesn't scroll, so the whole trend stays in view. It has its own year labels again on phones. From 640px up, the selector still lines up under the columns.
+
+## 2. Animation testing at 390, 768 and 1440px
+| Check | How it was tested | Result |
+|---|---|---|
+| Shapes stay inside the chart | Animation paused at 8 moments, every shape measured | Pass |
+| Labels not clipped or overlapping | Every label measured at the same moments | Pass |
+| Values stay visible and still | Text and position compared with before the animation | Pass |
+| Reduced motion | Finished charts shown at once, with no animation running | Pass |
+| Mouse, keyboard and touch | Real clicks, arrow keys, taps and a swipe | Pass |
+
+I also briefly added a fading label and a clipped label, and the new tests caught both. The selection checks also run at 1024 and 1200px. The financial engine and `filings.json` are unchanged.
+
+## Limits
+- On phones the charts label only the losses, the latest year and S1239's revenue, because nine labels would collide. Choosing a year shows its full figures below the charts.
+- Chart columns can still be tapped on phones, but they are about 32px wide. The buttons are the full-size way to choose.
+- Touch was simulated in a desktop browser. A real phone, Safari and Firefox are still untested.
+
+The changes are in [YearSelection.tsx](src/ui/YearSelection.tsx), [Charts.tsx](src/ui/Charts.tsx) and the [browser tests](tests/browser/years.test.ts).
+
+Shall I start Stage 3, the timeline and page motion?
+
+---
+
+## User prompt 17 · 29 Dec 2026, 16:05 IST
 
 Stage 2 is approved. Proceed with Stage 3: Timeline and Page Motion.
 The current design direction is working. Do not introduce another visual redesign.
@@ -679,7 +1811,84 @@ Run the complete test suite and production build.
 Do not commit, push or deploy.
 Stop after Stage 3 and provide screenshots, test results, modified files and remaining limitations for my review.
 
-## Prompt 18 · 29 Dec 2026, 16:44 IST
+---
+
+**Claude Code · 16:05:50 IST**
+
+Stage 3. I'm keeping one idea throughout: **lines draw, and text is always there**. First a rollback copy of approved Stage 2, then the code involved.
+
+---
+
+**Claude Code · 16:07:42 IST**
+
+The motion code is in place, with the 122 non-browser tests and the bundle passing. Next I'll run the existing browser tests against it and read the test helpers so I can add Stage 3 coverage.
+
+---
+
+**Claude Code · 16:11:32 IST**
+
+The underline works; my test was hovering the section already marked as current. Fixing that and rerunning.
+
+---
+
+**Claude Code · 16:14:52 IST**
+
+All 177 pass: your 152 plus 25 new. Now I'll check that the new tests catch real faults, update the docs, and take the review screenshots.
+
+---
+
+**Claude Code · 16:15:11 IST**
+
+The new tests caught both the fading text and the financial-year grouping. Docs and screenshots next.
+
+---
+
+**Claude Code · 16:18:49 IST**
+
+**Stage 3 is built and ready for your review.** All 177 tests pass (your 152 plus 25 new) and the production build succeeds. Nothing is committed, pushed or deployed. The page is open in the browser pane; reload it to see the opening.
+
+## What changed
+One rule runs through all of it: **lines draw, and text is always there.**
+
+| Area | What it does now |
+|---|---|
+| **Timeline** | Each year's line draws downwards as you reach it, and its entries settle 80ms apart. Dates never move. |
+| **Markers** | Solid means no open question; hollow means an open point to check. A small key now explains this. |
+| **Opening** | The lines draw within 600ms, once per page load. Words and figures are readable from the first frame. |
+| **Section rules** | The thin rule draws once, and the heading below it never waits. |
+| **Findings** | They open and close in 220ms. Severity and filing references stay visible when closed. |
+| **Hover, focus, touch** | Navigation, filing references and register rows respond in 120ms. On touch screens, small controls accept taps in an area at least 44px high. |
+
+The timeline is still grouped by calendar year of filing. Every date starts with "Filed", and the section says the records don't show when events happened.
+
+## Problems found and fixed
+- Findings that start open were growing on page load, which would have pushed the page down.
+- Larger touch buttons made the phone header taller, so the evidence panel covered the opening paragraph.
+- The register's column titles would have sat slightly under the header on touch tablets.
+
+## Test results
+- **New tests:** they cover timeline grouping, filing dates against `filings.json`, motion, reduced motion, findings, and mouse, keyboard and touch use. All run at 390, 768, 1024, 1200 and 1440px.
+- **Fault check:** I briefly added fading text and grouping by financial year, and the tests caught both.
+- **One unreliable test:** a new findings test failed in one run because it depended on timing. I rewrote it, and the full suite then passed twice in a row.
+- **Unchanged:** `filings.json` and the financial engine. No library was added.
+
+## Modified files
+- **Interface:** [motion.ts](src/ui/motion.ts) (new), [Timeline.tsx](src/ui/Timeline.tsx), [Findings.tsx](src/ui/Findings.tsx), [common.tsx](src/ui/common.tsx), [Header.tsx](src/ui/Header.tsx), [Register.tsx](src/ui/Register.tsx), [App.tsx](src/App.tsx), [index.css](src/index.css)
+- **Shared timing only:** [Charts.tsx](src/ui/Charts.tsx), [YearSelection.tsx](src/ui/YearSelection.tsx), [EvidencePanel.tsx](src/ui/EvidencePanel.tsx)
+- **Tests:** [motion.test.ts](tests/browser/motion.test.ts) (new), [browser.ts](tests/browser/browser.ts)
+- **Docs:** [DECISIONS.md](docs/DECISIONS.md), [design/README.md](design/README.md)
+
+## Remaining limitations
+- Safari, Firefox and a real phone are untested; touch was simulated in a desktop browser.
+- I checked the motion by measurement and still images, so please judge how it feels.
+- On phones shorter than the 844px I tested, the evidence panel may cover part of a long paragraph.
+- The app's JavaScript is 850 kB (249 kB compressed), so the build still shows its size warning.
+
+Do you approve Stage 3, or would you like changes?
+
+---
+
+## User prompt 18 · 29 Dec 2026, 16:44 IST
 
 Stage 3 is approved conceptually, but fix the short-phone evidence panel issue before final acceptance.
 SCOPE: Responsive evidence panel only. Do not redesign or change animations elsewhere.
@@ -716,7 +1925,91 @@ Add regression tests for short viewport heights.
 Do not commit, push or deploy yet.
 After this fix, provide the final Stage 3 report and screenshots.
 
-## Prompt 19 · 29 Dec 2026, 17:46 IST
+---
+
+**Claude Code · 16:45:27 IST**
+
+The problem is wider than I reported: the opening paragraph is covered at every height below 844px, and 22 of 116 references fail at 360×640. Reading the rest of the panel code.
+
+---
+
+**Claude Code · 16:46:49 IST**
+
+Every height now passes, even with a simulated 34px safe area, except the yearly table at 360px wide. There, revenue and profit don't quite fit beside the pinned year column. Checking by how much.
+
+---
+
+**Claude Code · 16:47:04 IST**
+
+Only about 25px short, because the "Unit in doubt" note makes the revenue column wider than its figures need. Tightening those columns on narrow phones is enough. Then the regression tests.
+
+---
+
+**Claude Code · 16:48:07 IST**
+
+All pass. To prove the tests can fail, I'll put the old sizing back briefly, then restore it and run everything: suite, build, screenshots, and a one-off look at a phone held sideways.
+
+---
+
+**Claude Code · 16:52:11 IST**
+
+One more full run to make sure that result is repeatable, and I'll load the fixed version in the browser pane.
+
+---
+
+**Claude Code · 16:53:36 IST**
+
+# Final Stage 3 report
+
+**The short-phone problem is fixed: the evidence panel no longer covers a claim at any of your five sizes.** All 198 tests pass, twice in a row, and the production build succeeds. Nothing is committed, pushed or deployed.
+
+## The evidence panel fix
+The problem was wider than I had reported. The panel reserved a fixed space for the claim, however long it was.
+
+| Screen | Filing references with a covered or cut-off claim, before | After |
+|---|---|---|
+| 360 × 640 | 22 of 116 | 0 |
+| 390 × 667, 720 and 780 | 8 of 116 each | 0 |
+| 390 × 844 | 0 | 0 |
+
+- **Height:** the panel now sizes itself around the claim and scrolls inside. It never covers the page header.
+- **Close button:** it is now 44 × 44px and always in reach.
+- **Safe area:** the end of the evidence scrolls clear of the strip a phone reserves at the bottom.
+- **On-screen keyboard:** the panel sits above it, and the page holds still while you type.
+- **Closing:** you return to the same scroll position and the same filing reference.
+- **Yearly table:** at 360px, revenue and profit didn't fit side by side, so I narrowed those columns slightly on phones.
+
+## Tests
+- **21 new tests** cover your five sizes: long paragraphs, People and capital, the last row of the page, claims with several filings, touch, Tab, Escape and reduced motion.
+- **Fault check:** putting the old sizing back made 18 tests fail.
+- **Test setup:** one older test timed out when too many browsers ran at once, so I limited the test run to three files at a time. A full run now takes about 67 seconds.
+- **Unchanged:** `filings.json`, the financial engine and the approved animations.
+
+## Stage 3 overall
+- **Timeline:** lines draw in and entries settle in turn, grouped by calendar year of filing.
+- **Opening:** it finishes within 600ms and plays once per page load.
+- **Section rules:** each draws once, and headings are always visible.
+- **Findings:** they open and close smoothly.
+- **Hover, focus and touch:** feedback is consistent across the page.
+
+## Files changed in this fix
+- **Panel:** [dock.ts](src/ui/dock.ts), [useTrail.ts](src/ui/useTrail.ts), [EvidencePanel.tsx](src/ui/EvidencePanel.tsx), [index.css](src/index.css)
+- **Safe area and table:** [index.html](index.html), [Header.tsx](src/ui/Header.tsx), [Figures.tsx](src/ui/Figures.tsx)
+- **Tests:** [short.test.ts](tests/browser/short.test.ts) (new), [site.ts](tests/browser/site.ts), [dock.test.ts](tests/dock.test.ts), [vite.config.ts](vite.config.ts)
+- **Docs:** [DECISIONS.md](docs/DECISIONS.md)
+
+The other Stage 3 files are the ones listed in my previous report.
+
+## Remaining limitations
+- **Phones held sideways:** at 740 × 360, 54 of 116 references still have a problem such as a covered claim, because the header and panel leave almost no room. This was outside your list, so I left it.
+- **Real devices:** a real phone, Safari and Firefox are untested. Touch, the safe area and the keyboard were simulated.
+- **Download size:** the app's JavaScript is about 850 kB (249 kB compressed), so the build still shows its size warning.
+
+Do you give Stage 3 final acceptance, so I can commit all three stages locally on the `annotated-file-redesign` branch?
+
+---
+
+## User prompt 19 · 29 Dec 2026, 17:46 IST
 
 I am not satisfied with the current visual identity of FileSure.
 The application is technically strong, but visually it still feels like a relatively basic SaaS dashboard with animations added to it.
@@ -851,7 +2144,98 @@ Show the proposed layout hierarchy and explain exactly what will visually change
 I want a design that is recognizably FileSure, not another generic dashboard.
 Wait for my review before implementation.
 
-## Prompt 20 · 29 Dec 2026, 20:50 IST
+---
+
+**Claude Code · 17:46:50 IST**
+
+I won't touch any project files. I'll look at every section at both sizes with fresh eyes, and reread what we took from the five references.
+
+---
+
+**Claude Code · 17:47:23 IST**
+
+The inspection is clear. Two last things before the critique: my earlier notes on the five references, and the desktop charts, which came out blank in that long capture.
+
+---
+
+**Claude Code · 17:49:58 IST**
+
+The direction works, but my sketch has flaws to fix before you judge it: the cover runs taller than a screen, some chart labels collide, and I numbered findings 02 to 04 differently from the app.
+
+---
+
+**Claude Code · 17:50:41 IST**
+
+# Visual critique and redesign proposal
+
+You're right, and adjusting the CSS won't fix it. I inspected every section at 1440px and 390px, then drew new compositions with your real figures. **The seven sketches above are throwaway images. I changed no project files.**
+
+## Why it still feels generic
+
+1. **Every section has the same skeleton.** All six use a thin rule, a 32px heading, a grey sentence, then ruled rows. Hide the words and you couldn't tell Findings from People.
+2. **Almost everything is the same size.** Over 90% of the text is 12 to 16px. The company name is modest, and the most important finding looks like a list item.
+3. **The opening is still number cards.** I removed the boxes, but it remains three metrics in a row, each with a label, a value and a note.
+4. **The chart is a default chart.** It has pale gridlines, small dots and small labels. Its explanations sit in a side column, away from the points they explain.
+5. **The timeline wastes its width.** It is one narrow list with a third of the page empty, and the loan problem looks almost like any other entry.
+6. **Evidence looks like tags.** Pale teal pills are standard dashboard styling, yet evidence is our main idea.
+7. **The palette is a cliché.** Cream paper, a serif and teal is now a common AI-generated look. That was my choice, and it was too safe.
+8. **On phones it is one long column:** 12,500px of similar rows.
+
+## The idea: the filing strip
+**Every filing becomes a mark on a line, placed by its filing date.** A solid bar is an ordinary record. A hollow ochre bar is an unresolved one.
+
+- The strip runs along the foot of the cover.
+- The same bar sits beside every filing ID, replacing the pills.
+- The chart, timeline, register and evidence panel all use it.
+
+It comes from the company's own records, so each company would have a different strip. That is what makes it recognizably FileSure.
+
+**Colour and type:** a solid ledger-green cover, cool pale paper and near-black ink. Ochre still means doubt, and red still means loss. The fonts stay the same but range from 13px to about 170px. Hatching always means missing or unresolved.
+
+## What changes in each section
+
+| Section | Now | Proposed |
+|---|---|---|
+| **1. Opening** | Small title, paragraph, three metrics | A full-width green cover: company name at 164px, one-sentence conclusion, ₹11.25 crore at 176px. Sample-data notice and filing period sit on a ruled label plate. |
+| **2. Chart** | Two small charts and side notes | One full-width drawing. Revenue rises above the year axis; profit and loss sit below on a heavy zero line. The missing year is a hatched gap through both. Notes, filing IDs and finding links sit on the points they explain. |
+| **3. Findings** | Four matching rows | An investigation report. Finding 01 leads, with its three filed figures side by side. The others are smaller and uneven, and three of the four show their own proof, such as the 204 days between two filings. |
+| **4. Timeline** | One narrow list | A double-page ledger: accounts and returns on the left, dates in the middle, capital, loans and directors on the right. Unresolved records are larger and hatched. |
+| **5. People and capital** | Four similar lists | Director names at 42px over lines showing when filings name them. Shareholder counts are large numerals; money is an uneven row led by ₹45 lakh. |
+| **6. Register** | Plain table | A ledger sheet with a margin line and amounts as filed. Duplicate and superseded rows are struck through but readable. |
+
+**The current story section** becomes a short written account after the cover, with filing IDs inside the sentences. I haven't sketched it.
+
+**Evidence panel:** same behaviour. It would look like a sheet from the ledger, with the strip at the top showing where that filing falls.
+
+**On phones:** the chart turns on its side, one row per year, so every year's filed revenue and profit is labelled. The timeline becomes a single column, which I haven't sketched.
+
+## Page order
+Cover → written account → chart and yearly table → findings → timeline → people and capital → register
+
+## What stays the same
+- The financial engine, `filings.json`, evidence trail, year selection, search, export and existing animations all stay.
+- Headlines such as "Nine years, seven usable" would be generated from the data, never typed in.
+- Some of the 198 tests check today's layout. I'd update only those, and list each one for you.
+
+## Risks to know about
+- **Long company names:** 164px suits this name. Longer ones need automatic sizing, which I'd test.
+- **Different scales:** profit is drawn larger than revenue so small losses stay visible. The chart says so.
+- **Director lines:** they follow filing dates, not actual service dates, and must be labelled that way.
+- **Chart code:** a custom drawing replaces most of Recharts, so this is the largest piece of work.
+
+## Suggested order of work
+1. Cover, colours, type and the filing strip
+2. Chart
+3. Findings and timeline
+4. People, register and evidence panel
+
+I'd stop for your review after each one, and save a rollback copy before starting.
+
+Do you approve this direction, starting with stage 1, or is there something in the sketches you'd change first?
+
+---
+
+## User prompt 20 · 29 Dec 2026, 20:50 IST
 
 Continue from our last discussion about the Filing Strip redesign.
 
@@ -914,7 +2298,260 @@ Do not modify files, implement code, commit or proceed to subsequent sections.
 
 Wait for my visual approval.
 
-## Prompt 21 · 29 Dec 2026, 20:56 IST
+---
+
+**Claude Code · 20:53:49 IST**
+
+The three openings are drawn and measured. I'm fixing one label collision on the phone version, then I'll send them.
+
+---
+
+**Claude Code · 20:54:46 IST**
+
+# Three openings for FileSure
+
+I drew all three with your real filing data, at 1440px and 390px (images above), so the sizes below fit. **No project files changed.** My recommendation is **A, "Hung from the record"**.
+
+## Where I'd challenge the brief
+- **Space marks evenly, not by exact date.** On a true time scale, filings 29 days apart sit about 11px apart, too close to label or tap. Even spacing in filing order gives each filing 74px on desktop and 51px on phones. Years with more filings are therefore wider, and exact dates appear on selection.
+- **Only one thing gets the doubt colour.** My last sketch coloured the loan filings and S1239 the same. The loan order is confirmed; S1239's unit is only suspected. Now only S1239 is ochre.
+- **My earlier 164px name was the portfolio-style type you want to avoid.** The full legal name now gets equal weight throughout.
+
+## The Filing Strip (shared by all three)
+
+**The strip itself shows why there are 19 rows, 18 filings and 17 dates:**
+
+| Count | What you count | Why it differs |
+|---|---|---|
+| **19 rows** | Vertical strokes | S1081 has a second thin stroke because it was supplied twice |
+| **18 filings** | Labelled marks | One per filing ID |
+| **17 dates** | Date points under the line | S1130 and S1131 are joined because they share 2 Dec 2020 |
+
+| Situation | Mark | Word beside it |
+|---|---|---|
+| Accounts / other filings | Tall bar / short bar | None |
+| Duplicate, S1081 | Bar plus thin stroke | "2 rows" |
+| Superseded, S1166 | Bar cut through | "replaced" (desktop; the cut alone on phones) |
+| Revision, S1171 | Whole bar | "revised" |
+| Suspicious value, S1239 | Hatched ochre outline | "unit?" |
+
+Only the exceptions carry a word, so there is no legend.
+
+**Interaction**
+- **Hover or keyboard focus:** the "19 rows, 18 filings, 17 filing dates" line changes to that filing's details, for example "S1081, Accounts, FY 2018-19, filed 29 Oct 2019, supplied twice". Nothing floats or moves.
+- **Click, tap or Enter:** opens the existing evidence panel. S1081 shows both original rows.
+- **Keyboard:** one Tab stop, then arrow keys, Home and End.
+- **Year label:** jumps to that year in the timeline. It does not change the chart, because filing year and financial year differ.
+- **Motion:** the baseline draws once using the existing animation. With reduced motion, it is simply there.
+
+**Shared style:** Source Serif 4, Inter 13–15px and Spline Sans Mono 13px for IDs. Side margins are 48px on desktop and 16px on phones. The desktop header is 56px. On phones it is 96px and search becomes a button, which is a small change from today.
+
+---
+
+## A. Hung from the record (recommended)
+The strip runs through the middle, and the key facts hang from the filings that prove them.
+
+**Desktop, 1440 × 900**
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ FileSure  Story Figures Findings 4 Timeline People Register   Search  Export │ 56
+├────────────────────────────── ledger green ──────────────────────────────────┤
+│ Sample data "This company and every figure…"   Filed 11 Jul 2016–30 Oct 2025 │
+│ ──────────────────────────────────────────────────────────────────────────── │
+│ Tarangini Packaging Private Limited                        98px, one line    │
+│                                                                              │
+│                Repayment filed 204 days before registration                  │
+│                          ┌╌╌╌╌╌╌╌┐                                           │
+│                            2 rows               replaced revised   unit?     │
+│      █       █             █│                  █   ▀   █   █       ▨   █     │
+│  ▌   █   ▌   █   ▌   ▌   ▌ █│   ▌   ▌   ▌      █   ▄   █   █   ▌   ▨   █     │
+│ ─┴───┴───┴───┴───┴───┴───┴─┴────┴───┴───┴──────┴───┴───┴───┴───┴───┴───┴──── │
+│ 1001 1014 …                         └same┘                       1239 1266   │
+│ 2016 2017   2018    2019        2020         2021 2022    2023   2024 2025   │
+│ 19 rows  18 filings  17 dates       ┌──────────── ochre ──────────┘   │      │
+│                                     │ Not yet reliable                │      │
+│ Reported revenue reached            │ 8.91 lakhs   40px               │      │
+│ ₹11.25 crore in FY 2024-25,         │ Revenue as filed,       ₹11.25 crore   │
+│ 11.7 times that of FY 2017-18.      │ FY 2023-24. Unit               148px   │
+│ Four serious points need            │ suspected, not      Revenue, FY 2024-25│
+│ checking first.   32px              │ corrected.        ₹1.02 crore profit   │
+└──────────────────────────────────────────────────────────────────────────────┘ 900
+```
+**Phone, 390px**
+```
+┌──────────────────────────────┐
+│ FileSure       Search Export │ 52
+│ Story Figures Findings 4 …   │ 44
+├──────── ledger green ────────┤
+│ Sample data "This company…"  │
+│ ──────────────────────────── │
+│ Tarangini                    │ 44px
+│ Packaging                    │
+│ Private Limited              │ 28px
+│ ₹11.25 crore                 │ 84px
+│ Revenue, FY 2024-25  S1266   │
+│ ₹1.02 crore profit as filed  │
+│ ═══════════ ochre ══════════ │
+│ Not yet reliable  8.91 lakhs │
+│ 19 rows 18 filings 17 dates  │
+│ ▌  █  ▌  █  ▌                │ 2016–18
+│ ▌  ▌  █│ ▌  ▌──▌             │ 2019–20
+│ █  ▞  █  █  ▌  ▨  █          │ 2021–25
+│ Reported revenue reached…    │ 20px
+└──────────────────────────────┘ 1,065
+```
+- **Colours:** green `#0c3a35`, text `#f1f5f1`, marks `#a9ded4`, doubt `#f2b25c`, quiet text `#b3cac4`, rules `#4d756d`.
+- **Dimensions:** name starts 96px below the header. The strip has 72px and 37px bars, 9px wide. Lower columns start at 48px and 620px, with the revenue figure aligned right.
+- **Before scrolling:** everything on desktop. On an 844px phone screen: name, figures, doubt and roughly the first two strip rows. Browser toolbars will hide some of that.
+- **Why it's distinctive:** "every conclusion has evidence" becomes the layout itself. It only works because this is filing data.
+- **Weaknesses:**
+  - It is the most demanding to build.
+  - Connecting lines need rules for when the doubtful filing is elsewhere or there is none.
+  - Longer company names must shrink or wrap.
+  - Phones lose the connecting lines and the loan bracket.
+
+---
+
+## B. The file spine
+The strip turns vertical and becomes a readable index, like the spine of a company file.
+
+**Desktop, 1440 × 900**
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ FileSure  Story Figures Findings 4 …                          Search  Export │ 56
+├──────── green, 456px ────┬──────────────────── pale paper ───────────────────┤
+│ 19 rows 18 filings 17 d. │ Sample data "This company…"   11 Jul 2016–30 Oct… │
+│ 2016 ━━    1001 Incorp.  │ ───────────────────────────────────────────────── │
+│ 2017 ━━━━  1014 Accounts │ Tarangini Packaging                               │
+│      ━━    1015 Return   │ Private Limited                             92px  │
+│ 2018 ━━━━  1042 Accounts │                                                   │
+│      ━━    1043 Return   │ Reported revenue reached ₹11.25 crore             │
+│ 2019 ━━    1077 Shares   │ in FY 2024-25, 11.7 times that of                 │
+│      ━━    1190 Repaid   │ FY 2017-18. Four serious points                   │
+│      ════  1081 2 rows   │ need checking first.                        28px  │
+│ 2020 ━━    1102 Loan     │                                                   │
+│     ┌━━    1130 Left     │ ₹11.25 crore                               184px  │
+│     └━━    1131 Joined   │                                                   │
+│ 2021 ━━━━  1129 Accounts │ Revenue, FY 2024-25 S1266   ₹1.02 crore profit    │
+│ 2022 ━╱━   1166 replaced │                                                   │
+│      ━━━━  1171 revised  │                                                   │
+│ 2023 ━━━━  1204 Accounts │                                                   │
+│      ━━    1205 Return   │                                                   │
+│ 2024 ▨▨▨▨  1239 unit? ═══╪═════════════════════ ochre ══════════════════════ │
+│ 2025 ━━━━  1266 Accounts │ Not yet reliable  8.91 lakhs  as filed, FY 2023-24│
+└──────────────────────────┴───────────────────────────────────────────────────┘ 900
+```
+**Phone, 390px**
+```
+┌──────────────────────────────┐
+│ Header                       │ 96
+├───────── pale paper ─────────┤
+│ Sample data "This company…"  │
+│ Tarangini                    │
+│ Packaging                    │ 40px
+│ Private Limited              │
+│ ₹11.25 crore                 │ 92px
+│ Revenue / ₹1.02 crore profit │
+│ Not yet reliable  8.91 lakhs │
+│ Reported revenue reached…    │
+├──────── ledger green ────────┤
+│ 19 rows 18 filings 17 dates  │
+│ 2016 ━━    1001 Incorporation│ 44px
+│ 2017 ━━━━  1014 Accounts     │ a row
+│ … all 18 filings …           │
+│ 2024 ▨▨▨▨  1239 unit?        │
+│ 2025 ━━━━  1266 Accounts     │
+└──────────────────────────────┘ 1,585
+```
+- **Colours:** green panel as in A; paper `#f4f6f3`, ink `#14201e`, evidence `#00625b`, doubt `#8a4b00`.
+- **Dimensions:** the right side starts at 520px. Bars are 84px and 42px wide, in 42.5px rows.
+- **Before scrolling:** everything on desktop. On phones: name, figures, doubt and conclusion, but almost none of the strip.
+- **Why it's distinctive:** it is the easiest to understand at once, since every filing is named.
+- **Weaknesses:**
+  - It can look like an app sidebar.
+  - It repeats much of the timeline.
+  - It only just fits 18 filings at 900px; 40 would not.
+  - It has the longest phone page.
+
+---
+
+## C. The opinion
+There is no separate name, figure or doubt block. The opening is one large statement, like an auditor's opinion.
+
+**Desktop, 1440 × 900**
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ FileSure  Story Figures Findings 4 …                 white    Search  Export │ 56
+│ ▌  █  ▌  █  ▌  ▌  ▌  █│  ▌  ▌──▌  █  ▞  █  █  ▌  ▨  █          44px bars    │
+│ 2016 2017  2018    2019     2020     2021 2022  2023  2024 2025              │
+│ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4px rule ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ │
+│ Sample data "This company…"             19 rows, 18 filings, 17 filing dates │
+│                                                                              │
+│ 𝗧𝗮𝗿𝗮𝗻𝗴𝗶𝗻𝗶 𝗣𝗮𝗰𝗸𝗮𝗴𝗶𝗻𝗴 𝗣𝗿𝗶𝘃𝗮𝘁𝗲 𝗟𝗶𝗺𝗶𝘁𝗲𝗱 filed                                    │
+│ revenue of ₹11.25 crore and profit of ₹1.02                  ───────────     │
+│ crore for FY 2024-25. The year before is in         62px     S1266           │
+│ doubt: its revenue was filed as 8.91 lakhs,                  30 Oct 2025     │
+│ after 6.38 crores.              ══════════                   ═══ ochre ═     │
+│                                                              S1239           │
+│ ───────────────────────────────────────────────              30 Oct 2024     │
+│ 11.7 times FY 2017-18. Four serious points need checking first.              │
+└──────────────────────────────────────────────────────────────────────────────┘ 900
+```
+**Phone, 390px**
+```
+┌──────────────────────────────┐
+│ Header                       │ 96
+│ Sample data "This company…"  │
+│ ──────────────────────────── │
+│ Tarangini Packaging          │
+│ Private Limited filed        │
+│ revenue of ₹11.25 crore      │ 32px
+│ and profit of ₹1.02 crore    │
+│ for FY 2024-25. The year     │
+│ before is in doubt: its      │
+│ revenue was filed as 8.91    │
+│ lakhs, after 6.38 crores.    │
+│ S1266 FY 24-25  S1239 FY 23-24│
+│ 19 rows 18 filings 17 dates  │
+│ ▌  █  ▌  █  ▌                │
+│ ▌  ▌  █│ ▌  ▌──▌             │
+│ █  ▞  █  █  ▌  ▨  █          │
+└──────────────────────────────┘ 896
+```
+- **Colours:** white `#ffffff`, ink `#14201e`, evidence `#00625b`, doubt `#8a4b00`.
+- **Dimensions:** the statement is 1,130px wide with 72px line spacing. Source notes sit in a 156px column on the right.
+- **Before scrolling:** everything on desktop, and nearly everything on phones. It is the best phone version.
+- **Why it's distinctive:** it is the least like a dashboard and suits people who read formal opinions.
+- **Weaknesses:**
+  - Revenue is not prominent, which your brief asks for.
+  - It must be read, not scanned.
+  - The generated sentence has to work for every company.
+  - The page is plain without the green.
+  - It could be mistaken for a real audit opinion, so the wording needs care.
+
+---
+
+## Recommendation: A
+
+| | A | B | C |
+|---|---|---|---|
+| Recognisably FileSure | **Strongest** | Good | Moderate |
+| Name and revenue balanced | **Yes** | Yes | No |
+| Shows doubt clearly | **Strongest** | Good | Strong |
+| Phone version | Good | Weakest | **Strongest** |
+| Copes with more filings | Moderate | Weakest | Moderate |
+
+A is the only one where the strip does real work: remove it and the composition falls apart. In B it is an index, and in C it is close to a border.
+
+I'd borrow one thing from C: its source notes beside sentences would suit the written account that follows the opening.
+
+**For companies with many more filings**, A's strip would wrap onto a second row, as it already does on phones. I haven't drawn that.
+
+Do you approve direction A as the final design for the opening and Filing Strip, or would you like changes first?
+
+---
+
+## User prompt 21 · 29 Dec 2026, 20:56 IST
 
 I approve Direction A, “Hung from the record”, as our opening
 design direction.
@@ -1145,7 +2782,83 @@ STOP after implementing and verifying this opening.
 We will visually review it before continuing to the financial
 visualization.
 
-## Prompt 22 · 29 Dec 2026, 21:45 IST
+---
+
+**Claude Code · 21:00:46 IST**
+
+The shared filing model is written. Next I'm building the strip, the opening and the header.
+
+---
+
+**Claude Code · 21:05:02 IST**
+
+The layout measurements now look right at every size. Checking how it actually looks.
+
+---
+
+**Claude Code · 21:09:30 IST**
+
+Nearly all filing references open cleanly now. I'm fixing the last few line overlaps, then rerunning in parallel.
+
+---
+
+**Claude Code · 21:16:31 IST**
+
+Two things to fix from the captures: a pale band at the right edge while evidence is open, and the evidence line running too close to the strip's own baseline.
+
+---
+
+**Claude Code · 21:20:12 IST**
+
+The second full run is still going. Meanwhile I'm checking the last captures against the sketch.
+
+---
+
+**Claude Code · 21:22:27 IST**
+
+The approved opening and Filing Strip are built, and all 265 tests pass, in two full runs. The one known fault is on phones held sideways. Nothing is committed, pushed or deployed, and I've stopped here for your review at http://localhost:5174.
+
+## Compared with the sketch
+**Kept:** the full-width green, the large name, the mark design, the uneven layout of facts, and the lines joining S1239 and the latest revenue to their marks.
+
+**Changed:**
+- The revenue figure is slightly heavier, and its label sits above it, where the line arrives.
+- The filing counts and a short key sit above the strip: "Evenly spaced in filing order. Height is not an amount."
+- The warning reads "Unit requires verification". It shows ₹8.91 lakh as filed and says the value is excluded from trusted growth calculations.
+- The loan note uses your wording and opens its explanation.
+- Each fact now lists its filing IDs, and I added directors. This makes the opening denser than the sketch.
+- On phones and tablets, the facts and conclusion come first. The strip then scrolls sideways, with Earlier and Later buttons.
+
+## Checks
+| Check | Result |
+|---|---|
+| Your 11 screen sizes | No page overflow, text collisions, faint text or small strip targets |
+| Connecting lines (1024 px and wider) | Meet the right mark and fact, and cross no text |
+| Evidence panel from every opening reference | Correct at 10 sizes; fault at 740×360 (below) |
+| Keyboard, touch, hover, reduced motion | Pass |
+| Long names, 40 filings, no filings, undated or conflicting rows | Pass, using made-up data kept out of your dataset |
+| Types and production build | Pass, with Vite's usual large-file warning |
+| `filings.json` and the pipeline | Unchanged |
+
+I didn't change any existing test assertions. I added 67 tests and extended two shared test helpers. The script is 863 kB (253 kB compressed), up from about 850 (249). The display serif font files are also larger: 128 kB against 54 for the main one.
+
+## My critique
+- **Sideways phones (740×360):** the evidence panel covers the statement you tapped for 10 of the opening's 33 references. The evidence still opens. This limit existed before, and the new tests leave this size out of the panel check.
+- **Smaller laptops:** at 1366×768, the profit figure is cut off at the bottom of the first screen.
+- **Small phones:** at 360×640, the conclusion starts below the first screen, though still above the strip.
+- **Conclusion's filing IDs:** at 1366 and 1440 px, the last of the eight IDs wraps onto its own line, which looks untidy.
+- **Green to paper:** the change is clean, but the older sections are narrower, so the left edge shifts inwards. I left them alone, as you asked.
+
+## Files changed in this stage
+- **New:** `Opening.tsx`, `FilingStrip.tsx`, `filings.ts`, `hang.ts`, `names.ts` and `caveat.ts` in `src/ui`, plus two test files. `filings.ts` is the shared filing model; the timeline, register and evidence panel don't use it yet.
+- **Edited in `src`:** `App.tsx`, `index.css`, and in `src/ui` `Header.tsx`, `common.tsx`, `EvidencePanel.tsx`, `useTrail.ts`, `Register.tsx` and `Timeline.tsx`. The last two are one-line changes.
+- **Edited elsewhere:** `index.html`, two test helpers, `design/README.md` and `docs/DECISIONS.md`.
+
+Do you approve this opening, or what should I change first?
+
+---
+
+## User prompt 22 · 29 Dec 2026, 21:45 IST
 
 I've independently reviewed the actual rendered implementation
 of Direction A in Chrome.
@@ -1372,7 +3085,87 @@ Do not commit, push or deploy.
 
 Stop after this refinement pass.
 
-## Prompt 23 · 29 Dec 2026, 22:16 IST
+---
+
+**Claude Code · 21:48:18 IST**
+
+Baseline confirms A, B and C. I'm checking the last few pieces I'll touch before editing.
+
+---
+
+**Claude Code · 21:48:56 IST**
+
+Everything I need is clear. Writing the presentation helpers and components now.
+
+---
+
+**Claude Code · 21:51:37 IST**
+
+No marks move now, and profit sits inside the laptop screen. The phone still needs about 130px off, so I'm looking at the renders.
+
+---
+
+**Claude Code · 21:52:32 IST**
+
+Desktop reads as three clear areas now. Next: tighten the phone, close the slack under the large figure (its text box is taller than the digits), and give the conclusion more weight.
+
+---
+
+**Claude Code · 21:53:30 IST**
+
+Phone is close. The tablet has an unexplained gap under the caveat, so the conclusion will span both columns there. Then I'll look at the panel states.
+
+---
+
+**Claude Code · 21:54:35 IST**
+
+Phone ends at 1144px, and landscape no longer hides any claim. One evidence line still crosses a figure at two laptop sizes, so I'm letting it step aside before turning. Then the captures.
+
+---
+
+**Claude Code · 21:55:14 IST**
+
+All fault cases look right. Two small things to tidy: a sliver of the next mark at the strip's right edge, and the duplicate panel's repeated "Filing" label. Then the tests.
+
+---
+
+**Claude Code · 21:57:41 IST**
+
+Strip stops land on whole marks; the test only read it mid-settle. The headline test moves its director half to People and capital, as you asked.
+
+---
+
+**Claude Code · 22:00:04 IST**
+
+Three left. I'm checking whether each is a real fault or a bad expectation.
+
+---
+
+**Claude Code · 22:00:29 IST**
+
+The touch-target failure was real (the loan note was 28px tall on tablets). The other two were expectations off by a pixel.
+
+---
+
+**Claude Code · 22:07:26 IST**
+
+It's real but tiny: the browser occasionally ends its snap 2px short. I'll finish the last pixels when scrolling ends, then repeat the test under load.
+
+---
+
+**Claude Code · 22:09:56 IST**
+
+The browser skips its "scroll ended" event in exactly that case. A short timer after the last movement is more dependable, limited to a gap of a few pixels so it can't fight a finger.
+
+---
+
+**Claude Code · 22:13:52 IST**
+
+The gap can be up to 8px, so a pixel cap is the wrong safeguard. It will wait until no finger is on the strip instead.
+
+---
+
+## User prompt 23 · 29 Dec 2026, 22:16 IST
 
 Stop the current repetitive stress testing.
 
@@ -1395,7 +3188,96 @@ failure and continue with independent checks.
 
 Show me the rendered screenshots and final implementation report.
 
-## Prompt 24 · 29 Dec 2026, 22:28 IST
+---
+
+**Claude Code · 22:16:59 IST**
+
+Stopping the repeat run now and removing its temporary test file.
+
+---
+
+**Claude Code · 22:17:04 IST**
+
+The temporary file is gone. Now the regression suite once, with types and build, then the final captures.
+
+---
+
+**Claude Code · 22:20:40 IST**
+
+The two failures are my own new tests: every other browser test sets a longer time limit, and these ran out the default 5 seconds. I'll set the same limit and rerun only that file.
+
+---
+
+**Claude Code · 22:22:34 IST**
+
+The refinement pass is finished: the opening is back to three clear areas, and defects A to F and the duplicate wording are fixed. I stopped the stress test and removed its temporary file. Nothing is committed, pushed or deployed, and the review copy is at http://localhost:5174.
+
+## Test results
+- **Full suite, run once:** 316 of 318 passed. The two failures were new tests of mine that hit the default 5-second limit.
+- **After the fix:** I gave those two the 30-second limit other browser tests use and reran that file: 77 of 77 passed. I did not repeat the full suite.
+- **Types and build:** both pass. The script is 870 kB (256 kB compressed), up from 863 (253).
+- **Data:** the `filings.json` SHA-256 is unchanged (`ba2e47f2…adff1c`), and so is the pipeline.
+
+## Defects, before and after
+| Defect | Before | After |
+|---|---|---|
+| A. Marks move on hover, 1024×768 | 23px | 0 |
+| B. Marks move after closing evidence, 390×844 | 20px | 0 |
+| C. Bottom of the profit figure, 1366×768 | 782px, below the screen | 738px, visible |
+| D. Loan note cut off on phones | Could be clipped | Always whole, below the strip |
+| E. Opening claims covered, 740×360 | 10 of 33 references | 0 of 23 |
+| F. Calendar years | Plain labels | Go to that year in the timeline |
+| Opening ends, 390×844 | 1494px | 1144px |
+
+- **Movement (A, B):** tested on every filing at 11 sizes, with a 1px limit.
+- **Landscape (E):** when both can't fit, the evidence covers the page and repeats the whole claim at the top. This is now tested across the whole page at three landscape sizes.
+- **Years (F):** following one moves focus to that year and leaves the financial-year selection alone.
+
+## Measured positions
+Top–bottom, in pixels from the top of the page:
+
+| Screen | Revenue | Profit | Caveat | Filing Strip | Green ends |
+|---|---|---|---|---|---|
+| 360×640 | 263–374 | 398–431 | 474–628 | 825–1134 | 1148 |
+| 390×844 | 270–391 | 413–446 | 489–624 | 821–1130 | 1144 |
+| 430×932 | 278–412 | 434–467 | 510–644 | 841–1150 | 1164 |
+| 740×360 | 294–418 | 486–519 | 291–483 | 685–996 | 1010 |
+| 768×1024 | 341–468 | 516–549 | 339–532 | 716–1019 | 1033 |
+| 1024×768 | 632–763 | 811–844 | 594–811 | 330–563 | 919 |
+| 1200×900 | 595–750 | 776–809 | 531–732 | 268–495 | 884 |
+| 1366×768 | 510–681 | 705–738 | 477–680 | 230–446 | 813 |
+| 1440×900 | 569–750 | 774–807 | 509–713 | 246–473 | 882 |
+| 1920×1080 | 612–815 | 837–870 | 541–725 | 270–501 | 945 |
+
+## What else changed
+- **Conclusion:** the wording follows yours and comes from the report. It also handles falling, zero, negative and missing revenue. Years keep the filed style, "FY 2017-18".
+- **Supporting filings:** "View 8 supporting filings" opens the evidence panel, which lists each filing with its own contribution.
+- **Phone search:** a Search button opens a full-width box in place of the section links. Export stays visible.
+- **S1081:** now reads "One filing supplied twice. Counted once in financial calculations", with a status for row 7 and row 8. Its warnings are still there.
+
+## Existing tests I changed
+- Director checks moved from the opening to People and capital, where they check each director's filings.
+- Tests for two removed helper functions were replaced.
+- Phone tests now press Search first.
+- The shared evidence check now accepts the landscape fallback, but only when the claim and panel can't both fit.
+
+## Remaining limitations
+- **Strip resting position:** a tap that interrupts a swipe could occasionally leave the strip up to 8px off a whole mark. I added a correction and it passed the normal tests, but I stopped before confirming it under load.
+- **1024×768:** profit is still below the first screen, because the name takes two lines there and I kept its sizing.
+- **390×844:** the strip's heading is on the first screen, but the marks start about 40px below it.
+- **1440×900:** the left and middle areas end about 100px above the right one.
+
+## Changed files
+- **New:** `src/ui/conclusion.ts` and `tests/conclusion.test.ts`.
+- **Interface (`src/ui`):** `Opening.tsx`, `FilingStrip.tsx`, `Header.tsx`, `EvidencePanel.tsx`, `Timeline.tsx`, `common.tsx`, `claims.ts`, `caveat.ts`, `dock.ts`, `filings.ts` and `useTrail.ts`, plus `src/index.css`.
+- **Tests:** `claims`, `dock`, `filings` and `regressions`, and in `tests/browser` `evidence`, `motion`, `opening`, `short` and `site.ts`.
+- **Notes:** `design/README.md` and `docs/DECISIONS.md`.
+
+Do you approve this opening, or is there something you want changed first?
+
+---
+
+## User prompt 24 · 29 Dec 2026, 22:28 IST
 
 The opening refinement is approved. Freeze the current opening.
 
@@ -1692,7 +3574,102 @@ STOP after this stage.
 
 Do not begin redesigning the remaining sections.
 
-## Prompt 25 · 29 Dec 2026, 23:20 IST
+---
+
+**Claude Code · 22:30:36 IST**
+
+The chart, evidence and count code is all in view, including the count bug: the register counts S1081's two rows as two filings. I'll build the section now.
+
+---
+
+**Claude Code · 22:32:04 IST**
+
+Types are clean. Rendering it to see how it looks.
+
+---
+
+**Claude Code · 22:33:39 IST**
+
+Both failures are in the tests: one relies on the old section order, and my count expectation left out the filing made during that year. Fixing both and looking at the renders.
+
+---
+
+**Claude Code · 22:34:51 IST**
+
+Two real bugs found. Both label layers draw every label, leaving a stray copy at the top edge. The year detail also changes height at tablet width. Fixing both.
+
+---
+
+**Claude Code · 22:36:05 IST**
+
+One is a test clicking something off screen. The other is real: with twenty years, the end label runs past the edge. I'll keep labels inside the frame.
+
+---
+
+**Claude Code · 22:41:01 IST**
+
+All 40 chart tests pass. Next comes the full suite, run once, then types, build and data checks. I'll take the screenshots after it, so they don't slow its timing.
+
+---
+
+**Claude Code · 22:43:41 IST**
+
+One cause explains 11 of the 12: I named the chart's axis labels `data-tick`, which the Filing Strip already uses. I'll rename mine and look at the last failure.
+
+---
+
+**Claude Code · 22:45:34 IST**
+
+All 142 pass on the rerun, including the finding animation, whose code this stage didn't touch. Final build and screenshots now.
+
+---
+
+**Claude Code · 22:46:49 IST**
+
+Revenue and profit now sit directly under the green opening as one wide figure, with two aligned plots and a rebuilt year detail. Nothing is committed, pushed or deployed. You can review it at http://localhost:5174.
+
+## What changed
+- **Order:** the section links and active-section tracking follow the new page order. No link is highlighted while you are still in the opening, where "Story" used to be.
+- **Charts:** they are as wide as the opening, with a hatched "Missing accounts" band down both plots for FY 2020-21.
+- **FY 2023-24:** ₹8.91 lakh and ₹77,000 appear as filed, in ochre, off the trend line. The profit column keeps its true height and is named by its label.
+- **Hypothetical markers:** removed from the charts, tooltip and table. The crores reading remains in the finding, evidence panel and export, marked unverified, and the decision is documented.
+- **Year detail:** each comparison shows both years, both filings and the sum. For example, +76.3% shows S1204, S1266 and ₹11,24,60,000 ÷ ₹6,38,00,000 − 1.
+- **All years view:** the empty space now lists the three years to read with care, with their filings.
+- **FY 2018-19 count:** the timeline and register now both say one filing. The register adds "in 2 rows", and both rows are still listed.
+- **Long histories:** year labels thin out instead of overlapping. Choosing a year always names it on the axis, and the picker and table hold every year.
+
+## Correctness checks
+- The `filings.json` SHA-256 is unchanged (`ba2e47f2…adff1c`), and so is everything in `src/pipeline`.
+- Browser tests confirm these points:
+  - The line never joins the missing or doubtful year.
+  - Profits rise from zero and losses fall from it.
+  - No hypothetical value is on the charts.
+  - +76.3%, +108.2% and +54.5% are shown with their evidence, and +423.9% is not shown.
+- Twenty-year, single-year, malformed and empty inputs were each checked at four screen sizes.
+
+## Test results
+- **Full suite, run once:** 331 of 343 passed.
+    - **Eleven failures** had one cause: I had reused an attribute name that belongs to the Filing Strip. I renamed it.
+    - **The twelfth** was a timing check on the finding animation, which this stage didn't touch. It passed on the rerun, so I read it as an intermittent failure.
+- **After the fix:** I reran the three affected test files and all 142 tests passed. I did not repeat the full suite.
+- **TypeScript and build:** both pass. The script is 871 kB (257 kB compressed) and the styles are 73 kB (19 kB compressed). The script was 870 kB before.
+
+## Remaining limitations
+- At 1366×768, both plots don't fit on one screen, so you scroll to reach the profit chart and year picker.
+- On a 360px phone, the "All years" view is 13px taller than the minimum height, so choosing a year may shift the page slightly.
+- On phones, only the latest, doubtful, loss-making and chosen values are labelled. The rest are in the year detail and table.
+- On phones, some years leave blank space in the detail, because its height is held steady to avoid jumps.
+
+## Changed files
+- **Interface:** `src/App.tsx`, `src/index.css`, and in `src/ui`: `Charts.tsx`, `Figures.tsx`, `YearSelection.tsx`, `EvidencePanel.tsx`, `Header.tsx`, `years.ts` and the new `ticks.ts`.
+- **Tests:** `helpers.ts`, `years.test.ts`, `design.test.ts`, `browser/years.test.ts` and `browser/opening.test.ts`.
+- **Notes:** `README.md`, `design/README.md`, `docs/DECISIONS.md` and `docs/INVESTIGATION.md`.
+
+Do you approve the financial section, or is there something you want changed first?
+
+---
+
+## User prompt 25 · 29 Dec 2026, 23:20 IST
 
 I independently reviewed your financial visualization in Chrome on
 desktop and mobile and recalculated the original financial data.
@@ -1776,7 +3753,71 @@ exploration. If something remains unresolved, report it clearly.
 
 Do not commit or deploy yet.
 
-## Prompt 26 · 29 Dec 2026, 23:31 IST
+---
+
+**Claude Code · 23:21:05 IST**
+
+I'll capture the "before" state first, then replace the library's automatic axis with one small scale function.
+
+---
+
+**Claude Code · 23:21:41 IST**
+
+Defects confirmed. In the two-loss chart, −₹12 lakh is drawn 9 times as long as −₹8 lakh; the true ratio is 1.5.
+
+---
+
+**Claude Code · 23:24:55 IST**
+
+All 169 pass. Next, I'll confirm the new tests really fail on the old chart code, by swapping it in briefly and restoring it, then take the final captures.
+
+---
+
+**Claude Code · 23:26:18 IST**
+
+All three defects are fixed, and nothing is committed or deployed. Before-and-after screenshots are above, and the live version is at http://localhost:5174.
+
+## What was wrong and what changed
+**1. Loss-only scaling.** The chart library picked its own range, and with only losses that range left out zero.
+
+| Fixture | Axis before | Axis after | Bar heights at 1440px, before → after |
+|---|---|---|---|
+| A: −₹12 L | −₹12 L four times | 0, −₹4 L, −₹8 L, −₹12 L | 115 → 172 |
+| B: −₹12 L, −₹8 L | Started at −₹7.5 L | Same as A | 172 and 19 → 172 and 115 |
+| C: −₹12 L twice | No zero line | Same as A | 115 and 115 → 172 and 172 |
+
+In B, the larger loss was drawn 9 times as long as the smaller one. It is now 1.5 times, which is the true ratio. Loss labels also stay clear of the year labels on phones.
+
+**2. The ₹77,000 profit on phones.** The label now sits above zero, clear of its neighbours, with a thin ochre line down to its own column. The column keeps its true height of 0.64px.
+
+**3. Duplicate axis labels.** Profits of ₹1 and ₹2 now give 0, ₹1, ₹2.
+
+## How to explain it in an interview
+- **`moneyScale`** picks the smallest round step that covers the values and zero in at most three intervals. Zero is always one of the ticks. A step has at most two significant figures and is never under a rupee, so labels can't repeat.
+- **`clearSpot`** tries the label in five positions, from leaning left to leaning right. It moves each one up until it touches nothing, then keeps the lowest.
+
+Both are small functions in `src/ui/ticks.ts` with no dependency on React or the chart library.
+
+## Checks
+- **Supplied data:** axis labels, points and bar heights are identical before and after at 390×844 and 1440×900. Only the ₹77,000 label moved.
+- **Tests:** all 169 tests in the seven relevant files pass. I did not run the whole suite, because you asked for relevant tests only.
+- **Tests against the old chart code:** I put the old code back briefly, and all 11 browser tests aimed at these defects failed, as they should. The fix is restored.
+- **Geometry tested:** tick text, bars starting at zero, bar lengths in proportion, and labels clear of the years. The cases were one loss, two losses, identical losses, tiny profits and all zeros.
+- **TypeScript and build:** both pass. The script is 873 kB (257 kB compressed), about 1 kB larger.
+- **Source data:** `filings.json` and the calculation code are unchanged.
+
+## Worth knowing
+- If every profit is zero, the axis shows only "0", because any other tick would be invented.
+- On phones, the thin line above the ₹77,000 column could be taken for a bar at a glance. It is 1px wide and ochre, and the label names the real value.
+
+## Changed files
+`src/ui/ticks.ts`, `src/ui/Charts.tsx`, `tests/years.test.ts` and `tests/browser/years.test.ts`.
+
+Are you happy with these three fixes, or does anything need another change?
+
+---
+
+## User prompt 26 · 29 Dec 2026, 23:31 IST
 
 I have independently reviewed the latest production build in Chrome
 on desktop and mobile, including alternative datasets.
@@ -1928,7 +3969,110 @@ stress-testing or unrelated improvements.
 
 Do not commit, deploy or begin another redesign.
 
-## Prompt 27 · 29 Dec 2026, 23:49 IST
+---
+
+**Claude Code · 23:32:41 IST**
+
+Causes are clear. First, a shared fixture and a "before" capture.
+
+---
+
+**Claude Code · 23:33:14 IST**
+
+Reproduced, and the fixture is harsher than your cases: 1047px at 390px wide with 32-character IDs, 3433px with 112. Now the layout, findings, navigation and wording changes.
+
+---
+
+**Claude Code · 23:34:30 IST**
+
+Desktop is fixed. Something still pushes the page at narrow widths, so I'll find which elements.
+
+---
+
+**Claude Code · 23:34:51 IST**
+
+Findings, navigation and search read well. The detector skipped anything inside a scrolling area, so I'll look at those too.
+
+---
+
+**Claude Code · 23:35:24 IST**
+
+Found it: the loan note's link under the strip. One class fixes it. Now the regression tests and the existing suite's wording updates.
+
+---
+
+**Claude Code · 23:36:34 IST**
+
+Only the two tests that asserted the ID-order inference fail in the unit set, as expected. On phones, something in the opened findings still overflows.
+
+---
+
+**Claude Code · 23:36:50 IST**
+
+The story grid has no column set on phones, so it grows with its content. The same gap exists in a few similar grids, so I'll fix those together.
+
+---
+
+**Claude Code · 23:37:30 IST**
+
+All 20 new tests pass. The investigation notes still make the ID-order argument, so I'll qualify that, then run the complete suite once along with types and the build, and capture the "after" state.
+
+---
+
+**Claude Code · 23:41:23 IST**
+
+Overflow is gone at every width. The 11 failures fall in two groups, both of which look like checks written for the old behaviour. I'll confirm that before touching them.
+
+---
+
+**Claude Code · 23:46:30 IST**
+
+All four priorities are done, and nothing has been committed or deployed. No single full test run was completely green, though; the details are under Checks. The before/after screenshots are above, and the review server is still running at http://localhost:5174.
+
+## What changed
+
+**1. Long inputs.** My test fixture puts long values in every ID, director, lender and form at once, so its "before" widths are worse than the ones you measured:
+
+| Screen | 32-char IDs, 48-char names: before | 112-char IDs, 160-char names: before | Both: after |
+|---|---|---|---|
+| 360px | 1056px | 3438px | 360px |
+| 390px | 1056px | 3438px | 390px |
+| 768px | 1060px | 3442px | fits |
+| 1440px | 1772px | 4158px | fits |
+
+- Long words now wrap, and an ID too long to sit beside its text moves below it. Nothing is cut or hidden.
+- In the Filing Strip, an ID over 16 characters takes more lines instead of making its mark wider.
+
+**2. Needs checking**
+- **Source rows:** the first critical finding stays open, with its JSON behind "View original source rows (3)".
+- **Structure:** the explanation comes first, then "Why it matters", "Still uncertain" and "How it was handled".
+- **Count:** the section now reads "8 points: 4 serious, listed first, and 4 less serious".
+- **Comparison:** "72x below" is now "FY 2022-23 reports about 72 times as much (₹6.38 crore)".
+- **Loan finding:** the filing ID argument is gone from the app, and the investigation notes now explain why it isn't evidence. The 204 days, both dates and the uncertainty about whether it is the same loan remain.
+
+**3. Navigation and search**
+- The active link scrolls into view sideways, without animation or moving the page, and only when the section changes.
+- The register shows "2 of 19 rows match “loan”" with a **Clear search** button. Clearing moves focus to the table.
+
+**4. Wording**
+- Each director now shows what was filed, such as "Appointment filed 2 Dec 2020".
+- The section says these filings don't confirm who is a director today.
+- Loan descriptions are full sentences.
+
+In the pipeline I changed only wording, plus one new optional "why it matters" text field. Calculations are unchanged, and so is `filings.json`.
+
+## Checks
+- **New tests:** all 20 pass, covering the four widths you listed. TypeScript and the production build pass.
+- **Full suite:** 372 of 383 passed. The 11 failures came from two checks that still expected the old behaviour: one looked for the old heading, the other didn't allow for links scrolled off the left. I updated both.
+- **Rerun of the four affected files:** 131 of 133 passed. The two failures were the finding open/close animation timing test, which then passed each time I ran it alone. It looks sensitive to a busy computer, but I haven't proven that.
+
+## Remaining limitations
+- A 112-character ID makes very tall rows in the register on a phone, because its fixed first column is narrow.
+- With IDs that long, the Filing Strip is taller and pushes the headline facts down on desktop. Your supplied data isn't affected.
+
+---
+
+## User prompt 27 · 29 Dec 2026, 23:49 IST
 
 The independent browser review is complete. All requested UI fixes
 have passed verification.
@@ -2034,7 +4178,66 @@ unrelated polishing and repeated stress tests.
 Do not commit, push, create a public repository or deploy yet.
 I want to review the final state before publication.
 
-## Prompt 28 · 30 Dec 2026, 11:20 IST
+---
+
+**Claude Code · 23:59:15 IST**
+
+## Release-readiness report
+
+The application is ready to publish once you add the AI chat exports. I found no release-blocking defects. Nothing has been committed, pushed or deployed.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| Full test suite (`npm test`) | **383 of 383 passed** in 16 files, 0 skipped |
+| Git dataset-integrity test | Passed |
+| TypeScript and production build | Passed; JavaScript 258 kB gzipped, CSS 19 kB |
+| Production preview at 1440, 768 and 390px | No runtime errors, no requests to other sites, nothing stored in the browser |
+| `Filings/filings.json` | Byte-for-byte unchanged (`ba2e47f2…dadff1c`), including in a fresh clone |
+| Fresh clone with `npm ci` | Works on Node 24, 0 known vulnerabilities, and the build is identical to the project's |
+| Node 26 (Vercel's default) | Type check and build pass with identical output; I didn't run the tests on it |
+| Environment variables and services | None needed |
+
+### Changed in this pass
+- **`package.json`, `package-lock.json`:** now state the supported Node versions (22.12+, 24 and 26), which were missing.
+- **`README.md`:** rewritten for an engineering reviewer.
+- **`docs/INVESTIGATION.md`, `docs/DECISIONS.md`, `design/README.md`:** corrected where they no longer matched the app.
+- **`design/screenshots/`:** three images replaced from the production build, plus a new one of the evidence panel.
+- **`tests/browser/motion.test.ts`:** I slowed the animation so a busy computer can't miss it. This is the test that failed intermittently last time.
+- **`src/pipeline/index.ts`:** one comment listed the steps in the wrong order. No code changed.
+
+### Before publication
+1. **Add `ai-chats/`.** It doesn't exist yet. Check the exports for private details such as your email or Windows folder paths. If you find any, remember that the assignment asks for unedited files.
+2. **Commit the current work.** 28 new source and test files are untracked, and the app won't build without them. `src/ui/SourceDialog.tsx` is deleted because the evidence panel replaced it.
+3. **Check your commit email.** Both existing commits carry your Gmail address, which becomes public when you push. If you'd rather hide it, change that before the first push.
+
+- **Keep excluded:** `node_modules/`, `dist/` and `design/stitch/` (it contains altered filing records). `.gitignore` already covers them, and `.gitattributes` needs no change.
+- **Optional:** `.claude/launch.json` is a harmless local preview setting that you can keep or drop.
+- **Secrets:** I found no credentials, private configuration or personal file paths in the files or the Git history.
+
+### Vercel settings
+The free Hobby plan is enough for this. Import the GitHub repository and keep the defaults. No `vercel.json` is needed.
+
+| Setting | Value |
+|---|---|
+| Framework | Vite |
+| Install command | `npm ci` |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Node version | Taken from `package.json`; should resolve to 26 |
+| Environment variables | None |
+
+### Remaining risks
+- The build warns that the JavaScript is one large file. It doesn't affect how the app works.
+- Extremely long filing IDs make tall rows on phones. The supplied data isn't affected.
+- The browser tests ran only on Windows with Chromium. I haven't tested Safari or Firefox.
+
+After you've reviewed the files and added the chat exports, do you want me to commit everything locally, without pushing?
+
+---
+
+## User prompt 28 · 30 Dec 2026, 11:20 IST
 
 We are adding one final product feature before deployment.
 
@@ -2464,7 +4667,153 @@ unnecessary redesigns or hundreds of repeated browser runs.
 This is the final planned product feature before publishing
 the application.
 
-## Prompt 29 · 30 Dec 2026, 12:02 IST
+---
+
+**Claude Code · 11:22:21 IST**
+
+Now the pipeline hardening, the loader, the dialog and dataset switching.
+
+---
+
+**Claude Code · 11:23:53 IST**
+
+All 180 existing unit tests still pass. Next, synthetic companies for scenarios A–J, and a real browser trial through the actual file input, including how long the largest allowed file takes.
+
+---
+
+**Claude Code · 11:27:07 IST**
+
+The time goes into repeated page layout, not the analysis. I'll measure which section is expensive to lay out.
+
+---
+
+**Claude Code · 11:27:30 IST**
+
+Layout takes about 0.2s per pass at 500 filings, and the dev build adds more on top. What matters is the production build on its own, so I'll measure that.
+
+---
+
+**Claude Code · 11:29:43 IST**
+
+Those numbers are inflated: my script was bundling React's development build. I'll rerun against the real `npm run build` output.
+
+---
+
+**Claude Code · 11:34:13 IST**
+
+The strip's measuring step dominates. I'll read that code before settling the limit.
+
+---
+
+**Claude Code · 11:37:07 IST**
+
+Cause found: Recharts measures each axis label with a forced layout, and on a long page each one costs about 45 ms. I'll test whether isolating the heavy lists makes those measurements cheap.
+
+---
+
+**Claude Code · 11:40:01 IST**
+
+Down from 3.0 s to 1.8 s for the largest allowed file on desktop. Now the tests: unit tests for reading and rejecting files, and browser tests through the real file input.
+
+---
+
+**Claude Code · 11:41:47 IST**
+
+These are all mistakes in my tests (wrong export name, helper field names, and the sample's empty `financial_year` fields), not in the app. Fixing the expectations.
+
+---
+
+**Claude Code · 11:42:24 IST**
+
+New tests pass: 55 unit and 12 browser. I'll run the complete suite in the background while I update the docs.
+
+---
+
+**Claude Code · 11:43:58 IST**
+
+While that finishes, I'll check the opening again with the connector fix, and the example from the README.
+
+---
+
+**Claude Code · 11:45:11 IST**
+
+The connector now meets its label. One slip of mine at 768 px: a double gap in "Export  JSON". I'll fix that once the running suite finishes, so the build doesn't change under it.
+
+---
+
+**Claude Code · 11:46:21 IST**
+
+Full suite: 450 of 450. Now the header fix, then a final run on the finished source with types and build, and refreshed README screenshots, since the header has changed.
+
+---
+
+**Claude Code · 11:48:43 IST**
+
+The page hadn't loaded within the script's fixed wait because the machine is busy with the suite. I'll retake these once it finishes.
+
+---
+
+**Claude Code · 11:51:15 IST**
+
+One last check that the sample's analysis is exactly what it was before this work, plus a look at the phone screenshots.
+
+---
+
+**Claude Code · 11:51:21 IST**
+
+The page looks right. My comparison produced nothing because esbuild isn't installed, so I'll use Vite's own module loader.
+
+---
+
+**Claude Code · 11:51:39 IST**
+
+You can now upload another company's JSON file and the whole page rebuilds as that company's story. The page still opens on Tarangini. All 450 tests pass, and nothing has been committed, pushed or deployed.
+
+## What's new
+- **Upload:** the header has an **Upload JSON** button, shown as an icon on phones. Its dialog has a file picker, drag and drop, the expected format, the privacy statement, the limits and **Download sample JSON**.
+- **After a successful upload:** the page returns to the top, labelled "Uploaded data · file name". **Restore sample company** or a refresh brings Tarangini back.
+- **Unusable files:** the dialog says what is wrong in plain English, and the current company stays on the page.
+- **Problem rows:** a file with some bad rows still loads, and those rows are listed with the reason.
+
+## How uploaded data travels
+1. `src/upload.ts` checks the size, then reads the file in the browser.
+2. The text goes through `analyseText()`, the same function the sample uses, so there is no second pipeline.
+3. `src/App.tsx` holds the active company in memory and gives the report a new React `key`. That resets the search, filters, selected year and open panels together.
+
+## Problems found with other companies' records
+- **Revenue connector:** the line ended in empty space when a company had few filings. It now meets its label.
+- **Mistyped years:** a wrong year could have created thousands of empty ones. Years must now fall between 1900 and 2099.
+- **Long records:** these were slow because each chart label made the browser lay out the whole register again. The largest allowed file now takes 1.8 seconds on this computer, down from 3.
+
+## Checks
+
+| Check | Result |
+|---|---|
+| Full suite | 450 passed, none failed: the 383 existing tests plus 67 new ones |
+| TypeScript and production build | Pass; 261 kB of JavaScript gzipped |
+| Real file selection in the browser | Pass at 360, 390, 768 and 1440 px |
+| Upload privacy | No requests sent and nothing stored |
+| `Filings/filings.json` | Unchanged: 3,164 bytes, SHA-256 `ba2e47f2…dadff1c` |
+| Tarangini's analysis | Identical before and after this work |
+
+No existing test was removed or loosened; I made one stricter to cover the connector.
+
+## Files changed
+- **New code:** `src/upload.ts`, `src/sample.ts`, and `UploadDialog.tsx`, `save.ts` and `schema.ts` in `src/ui`.
+- **New tests:** `tests/companies.ts` (made-up companies), `tests/upload.test.ts` and `tests/browser/upload.test.ts`.
+- **Edited pipeline files:** `validate`, `normalise`, `reconcile`, `derive`, `findings` and `index`, for safety and wording only.
+- **Edited interface files:** `App`, `main`, `Header`, `Opening`, `Findings`, `Register`, `ExportDialog`, `Dialog`, `common`, `conclusion` and `index.css`.
+- **Documentation:** the README, decision log, investigation notes and the README's screenshots. No dependencies were added.
+
+## Remaining limits
+- A file can be up to 1 MB, with 500 filings and 60 financial years.
+- A file near 500 filings took about 10 seconds with the processor slowed to a quarter to imitate a phone. I haven't tested on a real phone.
+- I tested in Chromium only, not Safari or Firefox, and checked accessibility labels and focus but not with an actual screen reader.
+- Before you publish, `ai-chats/` still needs your exported chats. Many source and test files, including the new ones, are not yet in Git.
+
+---
+
+## User prompt 29 · 30 Dec 2026, 12:02 IST
 
 Independent browser verification of the JSON upload feature is
 complete.
@@ -2597,3 +4946,63 @@ redesigns, new features or repeated stress-testing.
 Do not commit, push or deploy yet.
 
 Report the changes, screenshots and test results.
+
+---
+
+**Claude Code · 12:03:33 IST**
+
+Now the fix.
+
+---
+
+**Claude Code · 12:05:36 IST**
+
+All unit tests pass. Next: the build, the one full suite run, and then screenshots from real uploads of that build, plus the check that Tarangini's analysis hasn't changed.
+
+---
+
+**Claude Code · 12:07:55 IST**
+
+The figures, years and connectors are all correct. Waiting for the full suite to finish.
+
+---
+
+**Claude Code · 12:09:35 IST**
+
+Both defects and the file-size message are fixed. All 479 tests pass, and nothing has been committed, pushed or deployed.
+
+## Defect 1: missing profit
+You had the cause right: the opening took both figures from the latest year with usable revenue. Revenue and profit now each have their own latest usable year, and the opening and the story share one rule for usable profit. Suspected units, conflicts and replaced filings are still left out.
+
+| Uploaded case | Revenue shown | Profit or loss shown |
+|---|---|---|
+| Periwinkle Goods | Not available, FY 2023-24 | Profit ₹15 lakh, FY 2023-24 |
+| Loss filed without revenue | ₹1.5 crore, FY 2022-23 | Loss -₹7 lakh, FY 2023-24 |
+| Reverse: revenue filed without profit | ₹1.8 crore, FY 2023-24 | Profit ₹5 lakh, FY 2022-23 |
+
+- **Margin:** it only ever uses one filing, and needs a usable profit and revenue above zero. In the reverse case it reads "3.3% of FY 2022-23 revenue", so it can't be mistaken for the newer year's.
+- **Evidence:** each figure opens its own filing, and the panel no longer says a filing gives both amounts when it gives only one.
+- **Connector:** the revenue line starts at the filing that supplied the revenue. If there is no revenue, there is no line.
+- **Wording:** a negative result is now labelled "Loss as filed". When only one year has a profit figure and another year lacks one, the opening says "the only year with a usable profit figure".
+
+## Defect 2 and the size message
+- The table now shows "Not supplied / 15 lakhs", or "180 lakhs / Not supplied" in the reverse case. Omitted, null and blank values are treated alike, and evidence and export keep the original source data.
+- A file slightly over the limit now says "The file is just over 1 MB. The limit is 1 MB."
+
+## Checks
+
+| Check | Result |
+|---|---|
+| Full suite, run once | 479 passed, none failed (29 new) |
+| TypeScript and production build | Pass |
+| Real file uploads at 390 and 1440 px | Pass, with no page errors or stray `undefined`, `NaN` or `Infinity` |
+| Tarangini's analysis | Identical to before |
+| `Filings/filings.json` | Unchanged, same SHA-256 |
+
+The new tests cover every case you listed. No existing test was loosened; the oversized-file test now checks the exact new wording.
+
+## Files changed
+- **Pipeline:** `derive.ts`, `format.ts` and `story.ts` in `src/pipeline`
+- **Interface:** `Opening.tsx`, `claims.ts`, `conclusion.ts` and `Figures.tsx` in `src/ui`, plus `src/upload.ts`
+- **Tests:** new `tests/partial-accounts.test.ts`, plus additions to `tests/companies.ts`, `tests/upload.test.ts` and `tests/browser/upload.test.ts`
+- **Docs:** one line in `docs/DECISIONS.md`
