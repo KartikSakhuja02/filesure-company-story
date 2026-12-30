@@ -1,0 +1,331 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { analyse } from '../../src/pipeline'
+import { filingRecord } from '../../src/ui/filings'
+import { accounts, longHistory } from '../helpers'
+import { browserPath, until } from './browser'
+import { checkReferences, openingSizes, useSite } from './site'
+
+const report = (input: unknown) => { const x = analyse(input); if (!x.ok) throw new Error(x.error); return x.report }
+const supplied = report(JSON.parse(readFileSync('Filings/filings.json', 'utf8')))
+const record = filingRecord(supplied)
+
+const panel = `document.querySelector('dialog.evidence')`
+const button = (id: string) => `document.querySelector('[data-mark="${id}"] > button')`
+const counts = `document.querySelector('[data-counts]').textContent`
+
+/** Runs in the page: anything in the opening that overlaps, sticks out, is too small, too faint, or misses what it points at. */
+const inspect = `(() => {
+  const problems = [], board = document.querySelector('.board'), scroller = document.querySelector('[data-scroller]')
+  const boxes = (e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter((b) => b.width > 1) }
+  if (document.documentElement.scrollWidth > innerWidth) problems.push('page is wider than the screen: ' + document.documentElement.scrollWidth)
+  // Text stays inside the opening, and off other text.
+  const walker = document.createTreeWalker(board, NodeFilter.SHOW_TEXT), texts = []
+  while (walker.nextNode()) {
+    const n = walker.currentNode, e = n.parentElement
+    if (!n.textContent.trim() || !e.checkVisibility() || e.closest('.sr-only')) continue
+    // Glyph boxes include space above and below the letters, more so in large type.
+    const slack = parseFloat(getComputedStyle(e).fontSize) * 0.24, r = document.createRange(); r.selectNodeContents(n)
+    for (const b of r.getClientRects()) if (b.width > 1) texts.push({ e, n, left: b.left, right: b.right, top: b.top + slack, bottom: b.bottom - slack, scrolls: scroller?.contains(e) })
+  }
+  for (const t of texts) if (!t.scrolls && (t.left < 0 || t.right > innerWidth)) problems.push('sticks out: ' + t.n.textContent)
+  texts.forEach((a, i) => texts.slice(i + 1).forEach((b) => { if (a.n !== b.n && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom && b.top < a.bottom) problems.push('overlap: ' + a.n.textContent + ' / ' + b.n.textContent) }))
+  // Contrast against the green.
+  const light = (c) => { const [r, g, b] = c.match(/[\\d.]+/g).map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  const contrast = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
+  const green = getComputedStyle(board).backgroundColor
+  for (const t of texts) if (!t.e.closest(':disabled') && contrast(getComputedStyle(t.e).color, green) < 4.5) problems.push('faint: ' + t.n.textContent)
+  for (const e of board.querySelectorAll('[data-hang-line]')) if (contrast(getComputedStyle(e).stroke, green) < 3) problems.push('faint line')
+  // Every mark can be hit, stands on the line, and has its whole ID.
+  const marks = [...document.querySelectorAll('[data-mark]')], line = document.querySelector('[data-baseline]')?.getBoundingClientRect()
+  for (const y of document.querySelectorAll('[data-year-name] > a')) { const b = y.getBoundingClientRect(); if (b.width < 44 || b.height < (matchMedia('(pointer: coarse)').matches ? 44 : 24)) problems.push('small year: ' + y.textContent + ' ' + b.height) }
+  for (const m of marks) {
+    const b = m.firstElementChild.getBoundingClientRect(), bar = m.querySelector('[data-bar]').getBoundingClientRect()
+    if (b.width < 44 || b.height < 44) problems.push('small target: ' + m.dataset.mark + ' ' + b.width)
+    if (Math.abs(bar.bottom - line.bottom) > 2) problems.push('off the line: ' + m.dataset.mark)
+    if (m.querySelector('[data-id]').textContent !== m.dataset.mark) problems.push('ID changed: ' + m.dataset.mark)
+  }
+  const widths = marks.map((m) => m.getBoundingClientRect().width)
+  if (widths.length && Math.max(...widths) - Math.min(...widths) > 1) problems.push('uneven spacing')
+  // The brackets meet their marks. The hanging lines start under their mark and end at their fact.
+  const hangs = [...board.querySelectorAll('[data-hang-line]')].map((e) => {
+    const own = e.getScreenCTM(), end = (at) => { const p = e.getPointAtLength(at); return { x: p.x + own.e, y: p.y + own.f } }
+    const from = end(0), to = end(e.getTotalLength()), fact = document.querySelector('[data-hang="' + e.dataset.hangLine + '"]').getBoundingClientRect()
+    const mark = marks.find((m) => { const i = m.querySelector('[data-bar] > i').getBoundingClientRect(); return Math.abs(i.left + i.width / 2 - from.x) <= 1.5 })
+    if (!mark) problems.push(e.dataset.hangLine + ' line starts under no mark')
+    if (to.x < fact.left - 1 || to.x > fact.right + 1 || Math.abs(to.y - fact.top) > 2) problems.push(e.dataset.hangLine + ' line misses its fact')
+    const words = e.dataset.hangLine === 'latest' && boxes(document.querySelector('[data-hang="latest"] dt'))[0]
+    if (words && (to.x < words.left - 1 || to.x > words.right + 1)) problems.push('latest line ends beside its words')
+    for (const t of texts) for (let at = 0; at < e.getTotalLength(); at += 4) { const p = end(at); if (p.x > t.left && p.x < t.right && p.y > t.top && p.y < t.bottom) { problems.push(e.dataset.hangLine + ' line crosses ' + t.n.textContent); break } }
+    return [e.dataset.hangLine, mark?.dataset.mark]
+  })
+  const top = (s) => document.querySelector(s)?.getBoundingClientRect().top ?? Infinity
+  return { problems: [...new Set(problems)], marks: marks.map((m) => m.dataset.mark), hangs, scrolls: scroller ? scroller.scrollWidth > scroller.clientWidth + 1 : false,
+    ticks: document.querySelectorAll('[data-tick]').length, strokes: document.querySelectorAll('[data-bar] > i').length, name: document.querySelector('h1').textContent,
+    order: ['h1', '[data-fact="revenue"]', '[data-fact="profit"]', '[data-fact="caveat"]', '[data-fact="conclusion"]', '[data-strip]'].map(top) }
+})()`
+interface Seen { problems: string[]; marks: string[]; hangs: [string, string | undefined][]; scrolls: boolean; ticks: number; strokes: number; name: string; order: number[] }
+
+describe.skipIf(!browserPath)('the opening in a real browser', () => {
+  const site = useSite()
+
+  it.concurrent.each(openingSizes)('fits, reads and lines up at %i by %i', async (width, height) => {
+    const page = await site.open(width, height)
+    const seen = await page.run<Seen>(inspect)
+    expect(seen.problems).toEqual([])
+    expect(seen.name).toBe(supplied.company)
+    expect(seen.marks).toEqual(record.marks.map((m) => m.id))
+    expect([seen.strokes, seen.marks.length, seen.ticks]).toEqual([record.counts.rows, record.counts.filings, record.counts.dates])
+    expect(await page.run(counts)).toBe('19 source rows, 18 filings, 17 filing dates')
+    if (width >= 1024) {
+      expect(seen.scrolls).toBe(false)
+      expect(seen.hangs).toEqual([['latest', supplied.years.at(-1)!.filing!.id], ['doubt', supplied.years.find((y) => y.state === 'suspect')!.filing!.id]])
+    } else {
+      // The main facts are read before the whole record is met.
+      expect(seen.scrolls).toBe(true)
+      expect(seen.hangs).toEqual([])
+      expect(Math.max(...seen.order.slice(0, 5))).toBe(seen.order[4])
+      expect(seen.order[5]).toBeGreaterThan(seen.order[4]!)
+    }
+    // It follows the window without a reload.
+    if (width >= 1200) { await page.resize(1100, 900); await until('the lines to follow', async () => (await page.run<Seen>(inspect)).problems.length === 0) }
+    expect(page.problems).toEqual([])
+  }, 40_000)
+
+  it.concurrent.each(openingSizes)('opens the evidence from every reference at %i by %i', async (width, height) => {
+    const page = await site.open(width, height)
+    const { problems, references } = await page.run<{ problems: string[]; references: number }>(checkReferences('.board'))
+    expect(problems).toEqual([])
+    // Every mark, both ends of the revenue change, the profit, the caveat, and the group behind the conclusion.
+    expect(references).toBe(record.marks.length + 5)
+    expect(page.problems).toEqual([])
+  }, 60_000)
+
+  it.concurrent.each(openingSizes)('never moves a mark, whatever is pointed at, focused, opened or closed, at %i by %i', async (width, height) => {
+    const page = await site.open(width, height)
+    const moved = await page.run<string[]>(`(async () => {
+      const wait = () => new Promise((r) => setTimeout(r, 20)), found = []
+      const marks = [...document.querySelectorAll('[data-mark]')], bottoms = () => marks.map((m) => m.querySelector('[data-bar]').getBoundingClientRect().bottom + scrollY)
+      document.querySelector('[data-strip]').scrollIntoView({ block: 'center', behavior: 'instant' })
+      await wait()
+      const at = bottoms(), page = scrollY
+      const check = (what, id) => { const by = Math.max(...bottoms().map((b, i) => Math.abs(b - at[i]))); if (by > 1) found.push(id + ' ' + what + ' moved the marks by ' + by) }
+      for (const m of marks) {
+        const b = m.querySelector('button'), id = m.dataset.mark, point = (type) => b.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse' }))
+        point('pointerover'); await wait(); check('hover', id)
+        if (!document.querySelector('[data-counts]').textContent.startsWith(id)) found.push(id + ' not described')
+        point('pointerout'); await wait(); check('leaving', id)
+        b.focus({ preventScroll: true }); await wait(); check('focus', id)
+        b.click(); await wait(); check('opening', id)
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(); check('closing', id)
+        if (document.activeElement !== b) found.push(id + ' lost focus')
+        if (Math.abs(scrollY - page) > 1) found.push(id + ' moved the page by ' + (scrollY - page))
+      }
+      return found
+    })()`)
+    expect(moved).toEqual([])
+  }, 40_000)
+
+  it.concurrent.each([[1280, 720], [1366, 768], [1440, 900], [1920, 1080]] as const)('shows revenue, profit, the caveat and the conclusion on the first screen at %i by %i', async (width, height) => {
+    const { run } = await site.open(width, height)
+    expect(await run(`['revenue', 'profit', 'caveat', 'conclusion'].map((f) => Math.max(...[...document.querySelectorAll('[data-fact="' + f + '"] [data-claim]')].map((e) => e.getBoundingClientRect().bottom))).filter((b) => b > innerHeight)`)).toEqual([])
+  }, 30_000)
+
+  it.concurrent('keeps the opening short on a phone, with the marks near the first screen', async () => {
+    const { run } = await site.open(390, 844)
+    expect(await run(`document.querySelector('.board').getBoundingClientRect().bottom`)).toBeLessThanOrEqual(1150)
+    expect(await run(`document.querySelector('[data-strip]').getBoundingClientRect().top`)).toBeLessThan(844)
+    expect(await run(`Math.min(...[...document.querySelectorAll('.board p, .board dt, .board dd, .board a')].map((e) => parseFloat(getComputedStyle(e).fontSize)))`)).toBeGreaterThanOrEqual(13)
+  }, 30_000)
+
+  it.concurrent.each([[1440, 900], [390, 844], [740, 360]] as const)('gathers the filings behind the conclusion in one place at %i by %i', async (width, height) => {
+    const { run, press } = await site.open(width, height)
+    const group = `document.querySelector('[data-filings]')`, ids = supplied.summary!.sources
+    expect(await run(`${group}.textContent`)).toBe(`View ${ids.length} supporting filings`)
+    await run(`${group}.scrollIntoView({ block: 'center', behavior: 'instant' }); ${group}.focus({ preventScroll: true })`)
+    await press('Enter')
+    await until('the evidence', () => run(`${panel}.open`))
+    const rows = `[...${panel}.querySelectorAll('[data-scroll] > ol > li')]`
+    expect(await run(`${rows}.map((e) => e.querySelector('.font-mono').textContent)`)).toEqual(ids)
+    // Each opens to its own record and says what it adds.
+    for (const [i, id] of ids.entries()) {
+      await run(`${rows}[${i}].querySelector('h3 button').click()`)
+      await until(id, () => run(`${rows}[${i}].hasAttribute('data-active') && ${rows}[${i}].textContent.includes('original JSON')`))
+      expect(await run<string>(`${rows}[${i}].querySelector('h3').textContent`)).toMatch(/FY \d{4}-\d{2}/)
+    }
+    await press('Escape')
+    await until('focus to return', () => run(`!${panel}.open && document.activeElement === ${group}`))
+  }, 30_000)
+
+  it.concurrent.each([[1440, 900], [390, 844]] as const)('goes from a calendar year to that year in the timeline at %i by %i', async (width, height) => {
+    const page = await site.open(width, height)
+    const { run, press } = page
+    const now = `document.activeElement.textContent`, years = record.years.map((y) => y.year)
+    expect(await run(`[...document.querySelectorAll('[data-year-name] > a')].map((e) => e.textContent)`)).toEqual(years)
+    expect(await run(`document.querySelectorAll('[data-year-name] > a[tabindex="0"]').length`)).toBe(1)
+    // A marked financial year, and a filter that hides the calendar year.
+    await run(`document.querySelectorAll('#years input')[3].click()`)
+    const chosen = await run<string>(`document.querySelector('#years input:checked').value`)
+    await run(`[...document.querySelectorAll('#timeline [role=group] button')].find((b) => b.textContent.startsWith('Directors')).click()`)
+    await run(`document.querySelector('[data-year-name] > a[tabindex="0"]').focus()`)
+    await press('Home')
+    await press('ArrowRight')
+    expect(await run(now)).toBe(years[1])
+    expect(await run(`!!document.getElementById('filed-${years[1]}')`)).toBe(false)
+    await press('Enter')
+    await until('the year', () => run(`document.activeElement === document.querySelector('#filed-${years[1]} h3')`))
+    await until('the page to arrive', () => run(`(() => { const r = document.activeElement.getBoundingClientRect(), top = document.querySelector('header').getBoundingClientRect().bottom; return r.top >= top && r.bottom < innerHeight })()`))
+    expect(await run(`document.querySelector('#years input:checked').value`)).toBe(chosen)
+    expect(page.problems).toEqual([])
+  }, 30_000)
+
+  it.concurrent.each([[360, 640], [390, 844]] as const)('opens search from a button on a phone at %i by %i', async (width, height) => {
+    const { run, click, press, type } = await site.open(width, height)
+    const button = `document.querySelector('header button[aria-controls="search-form"]')`, input = `document.getElementById('search')`
+    const header = await run(`document.querySelector('header').offsetHeight`)
+    expect(await run(`[${input}.checkVisibility(), ${button}.getAttribute('aria-expanded')]`)).toEqual([false, 'false'])
+    await click(button)
+    expect(await run(`[document.activeElement === ${input}, ${button}.getAttribute('aria-expanded'), document.querySelector('header').offsetHeight]`)).toEqual([true, 'true', header])
+    // Its hint can be read in full.
+    expect(await run(`(() => { const c = document.createElement('canvas').getContext('2d'), s = getComputedStyle(${input}); c.font = s.font; return c.measureText(${input}.placeholder).width <= ${input}.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) })()`)).toBe(true)
+    expect(await run(`[...document.querySelectorAll('header button')].some((b) => b.getAttribute('aria-label') === 'Export JSON' && b.checkVisibility())`)).toBe(true)
+    await type('loan')
+    await press('Escape')
+    expect(await run(`[${input}.value, ${input}.checkVisibility()]`)).toEqual(['', true])
+    await press('Escape')
+    expect(await run(`[${input}.checkVisibility(), document.activeElement === ${button}]`)).toEqual([false, true])
+    // Closed with words in it, the button says the register is still narrowed.
+    await click(button)
+    await type('loan')
+    await click(button)
+    expect(await run(`${button}.getAttribute('aria-label')`)).toBe('Search, now showing “loan”')
+  }, 30_000)
+
+  it.concurrent.each([[1440, 900], [390, 844]] as const)('works by keyboard at %i by %i', async (width, height) => {
+    const page = await site.open(width, height)
+    const { run, press } = page
+    const now = () => run<string>(`document.activeElement.closest('[data-mark]')?.dataset.mark`)
+    const ids = record.marks.map((m) => m.id)
+    // One stop in the Tab order, whatever the number of filings.
+    expect(await run(`document.querySelectorAll('[data-mark] > button[tabindex="0"]').length`)).toBe(1)
+    await run(`${button(ids.at(-1)!)}.focus()`)
+    await press('ArrowLeft')
+    expect(await now()).toBe(ids.at(-2))
+    expect(await run(counts)).toContain('Unit requires verification.')
+    await press('Home')
+    expect(await now()).toBe(ids[0])
+    await press('ArrowLeft')
+    expect(await now()).toBe(ids[0])
+    await press('ArrowRight')
+    expect(await now()).toBe(ids[1])
+    // What is focused is on screen, however far along the strip it is.
+    expect(await run(`(() => { const r = document.activeElement.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth })()`)).toBe(true)
+    expect(await run(`getComputedStyle(document.activeElement).outlineStyle`)).toBe('solid')
+    await press('Enter')
+    await until('the evidence', () => run(`${panel}.open && ${panel}.querySelector('[data-active]').textContent.startsWith(${JSON.stringify(ids[1])})`))
+    if (width >= 1024) {
+      // Only the evidence line is followed while it is open. The two connections step back, and it keeps off the strip's own line.
+      await until('the connections to step back', () => run(`[...document.querySelectorAll('[data-hang-line]')].every((e) => getComputedStyle(e).opacity === '0.25')`))
+      expect(await run(`(() => { const line = document.querySelector('path[pathLength]'), base = document.querySelector('[data-baseline]').getBoundingClientRect(), side = ${panel}.getBoundingClientRect(); let near = 0; for (let at = 0; at < line.getTotalLength(); at += 2) { const p = line.getPointAtLength(at); if (p.x < side.left - 2 && Math.abs(p.y - base.top) < 11) near++ } return near })()`)).toBeLessThan(14)
+      // Green reaches the edge of the window though the scrollbar has gone.
+      expect(await run(`document.querySelector('.board').getBoundingClientRect().right`)).toBe(width)
+    }
+    await press('Escape')
+    await until('focus to return', async () => !(await run(`${panel}.open`)) && (await now()) === ids[1])
+    await press('End')
+    expect(await now()).toBe(ids.at(-1))
+    expect(page.problems).toEqual([])
+  }, 30_000)
+
+  it.concurrent('describes a filing on hover and shows both rows of a repeated one', async () => {
+    const { run, move, click } = await site.open(1440, 900)
+    const twice = record.marks.find((m) => m.rows.length > 1)!
+    const p = await run<{ x: number; y: number }>(`(() => { const r = ${button(twice.id)}.getBoundingClientRect(); return { x: r.left + 6, y: r.top + r.height / 2 } })()`)
+    const before = await run(`document.querySelector('.board').offsetHeight`)
+    await move(p.x, p.y)
+    await until('the description', async () => (await run<string>(counts)).includes('Supplied in 2 rows, counted once.'))
+    expect(await run(`document.querySelector('.board').offsetHeight`)).toBe(before)
+    await move(2, 2)
+    await until('the counts to return', async () => (await run<string>(counts)).startsWith('19 source rows'))
+    await click(button(twice.id))
+    await until('the evidence', () => run(`${panel}.open`))
+    expect(await run(`${panel}.textContent`)).toContain('One filing supplied twice. Counted once in financial calculations.')
+    expect(await run(`[...${panel}.querySelectorAll('[data-source-row]')].map((e) => e.textContent)`)).toEqual(twice.rows.map((f) => expect.stringMatching(f.status === 'duplicate' ? `^Row ${f.row} Duplicate` : `^Row ${f.row} Accepted`)))
+  }, 30_000)
+
+  it.concurrent.each([[360, 640], [390, 844], [768, 1024]] as const)('scrolls the strip by touch and by button at %i by %i', async (width, height) => {
+    const page = await site.open(width, height)
+    const { run, tap, swipe } = page
+    const scroller = `document.querySelector('[data-scroller]')`
+    const named = (name: string) => `[...document.querySelectorAll('[data-strip] button')].find((b) => b.textContent === '${name}')`
+    // Touch makes the page header a little taller, so it is on before anything is measured.
+    await page.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+    await until('touch', () => run(`matchMedia('(pointer: coarse)').matches`))
+    await run(`${scroller}.scrollIntoView({ block: 'center', behavior: 'instant' })`)
+    const whole = `(() => { const r = ${scroller}.getBoundingClientRect(); return [...document.querySelectorAll('[data-mark]')].map((m) => m.getBoundingClientRect()).filter((m) => m.right > r.left + 5 && m.left < r.right - 1.5).every((m) => m.left > r.left - 1 && m.right < r.right + 1) })()`
+    // The note about the two loan filings is outside the part that scrolls, so all of it can be read wherever the strip is.
+    const note = `(() => { const a = document.querySelector('[data-link-notes] a'), r = document.createRange(); r.selectNodeContents(a); return !a.closest('[data-scroller]') && [...r.getClientRects()].every((b) => b.left >= 0 && b.right <= innerWidth) && a.textContent })()`
+    const link = record.links[0]!, words = `${record.marks[link.from]!.id}, ${record.marks[link.to]!.id} ${link.finding.title}`
+    expect(await run(`document.querySelector('[data-scroller]').textContent.includes(${JSON.stringify(link.finding.title)})`)).toBe(false)
+    // It opens at the latest filings, which the figures above come from.
+    expect(await run(`[${named('Earlier')}.disabled, ${named('Later')}.disabled, !!document.querySelector('[data-more="before"]'), !!document.querySelector('[data-more="after"]')]`)).toEqual([false, true, true, false])
+    const start = await run<number>(`${scroller}.scrollLeft`), y = await run<number>('scrollY')
+    const at = await run<{ x: number; y: number }>(`(() => { const r = ${scroller}.getBoundingClientRect(); return { x: r.left + 60, y: r.top + r.height / 2 } })()`)
+    await swipe(at.x, at.y, 200)
+    await until('the strip to move', async () => (await run<number>(`${scroller}.scrollLeft`)) < start - 50)
+    expect(await run('scrollY')).toBe(y)
+    expect(await run(`${panel}.open`)).toBe(false)
+    for (let i = 0; i < 12 && !(await run(`${named('Earlier')}.disabled`)); i++) { const b = await run<{ x: number; y: number; h: number }>(`(() => { const r = ${named('Earlier')}.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height } })()`); expect(b.h).toBeGreaterThanOrEqual(44); await tap(b.x, b.y); await run('new Promise((r) => setTimeout(r, 120))'); await until('the strip to stop at whole marks', () => run(whole)); expect(await run(note)).toBe(words) }
+    expect(await run(`${named('Earlier')}.disabled && !${named('Later')}.disabled`)).toBe(true)
+    // A tap on a mark opens that filing.
+    const first = record.marks[1]!.id
+    const m = await run<{ x: number; y: number }>(`(() => { const r = ${button(first)}.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
+    await tap(m.x, m.y)
+    await until('the evidence', () => run(`${panel}.open && ${panel}.querySelector('[data-active]').textContent.startsWith('${first}')`))
+    expect(page.problems).toEqual([])
+  }, 30_000)
+
+  it.concurrent.each([true, false])('draws the line, the marks in order, then the connections (motion %s)', async (motion) => {
+    const page = await site.open(1440, 900, motion)
+    await page.early(`new MutationObserver((_, me) => { const o = document.querySelector('[data-opening]'); if (!o) return; me.disconnect(); requestAnimationFrame(() => {
+      window.plays = document.getAnimations().filter((a) => a.animationName && o.contains(a.effect.target)).map((a) => { const t = a.effect.getComputedTiming(); return [a.animationName, t.delay, t.endTime, a.effect.target.closest('[data-mark]')?.dataset.mark] }) }) }).observe(document, { subtree: true, childList: true })`)
+    await page.load()
+    const plays = await until('the opening', () => page.run<[string, number, number, string?][]>('window.plays'))
+    if (!motion) { expect(plays).toEqual([]); return }
+    const of = (name: string) => plays.filter((p) => p[0] === name)
+    expect(of('rule')).toHaveLength(1)
+    expect(of('draw-line')).toHaveLength(2)
+    expect(of('settle-down').map((p) => p[3])).toEqual(record.marks.map((m) => m.id))
+    const delays = of('settle-down').map((p) => p[1])
+    expect(delays).toEqual([...delays].sort((a, b) => a - b))
+    expect(Math.min(...of('draw-line').map((p) => p[1]))).toBeGreaterThan(delays.at(-1)!)
+    expect(Math.max(...plays.map((p) => p[2]))).toBeLessThanOrEqual(600)
+  }, 30_000)
+})
+
+/** Made up here, to try shapes the supplied record does not have. */
+const others: Record<string, { company: string; filings: unknown[] }> = {
+  'a very long name and forty filings with long IDs, the doubtful one early': longHistory,
+  'three filings, with a loss and the doubtful one last': { company: 'Ox LLP', filings: [accounts('A1', '2019-20', 900, 20), accounts('A2', '2020-21', 950, -12), accounts('A3', '2021-22', 9.8, 1)] },
+  'four on one day, one undated, a repeat, a conflict and two loans out of order': {
+    company: 'NATIONALCOOPERATIVEMANUFACTURING WORKS LIMITED',
+    filings: [
+      ...['D1', 'D2', 'D3', 'D4'].map((id) => ({ id, form: 'Director joined', filed: '2018-05-02', name: `Person ${id}` })), accounts('B1', '2018-19', 120, 4), accounts('B1', '2018-19', 120, 4), accounts('B1', '2018-19', 120, 4),
+      accounts('B2', '2019-20', 125, 4), accounts('B3', '2019-20', 135, 4), accounts('B4', '2020-21', 140, 4), { ...accounts('B5', '2021-22', 150, 4), filed: 'unknown' },
+      ...['X', 'Y'].flatMap((l, i) => [{ id: `P${i}`, form: 'Loan repaid', filed: `201${7 + i}-03-0${i + 1}`, lender: l, amount_inr: 500000 }, { id: `L${i}`, form: 'Loan registered', filed: `202${1 + i}-03-0${i + 1}`, lender: l, amount_inr: 500000 }]),
+    ],
+  },
+  'no filings': { company: 'Empty Private Limited', filings: [] },
+}
+
+describe.skipIf(!browserPath).each(Object.entries(others))('an opening with %s', (_, input) => {
+  const site = useSite(input)
+  it.concurrent.each([[360, 640], [390, 844], [768, 1024], [1024, 768], [1440, 900], [1920, 1080]] as const)('fits at %i by %i', async (width, height) => {
+    const page = await site.open(width, height)
+    const seen = await page.run<Seen>(inspect)
+    expect(seen.problems).toEqual([])
+    expect(seen.name).toBe(input.company)
+    expect(seen.marks).toEqual(filingRecord(report(input)).marks.map((m) => m.id))
+    expect(page.problems).toEqual([])
+  }, 30_000)
+})

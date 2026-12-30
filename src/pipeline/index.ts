@@ -1,5 +1,6 @@
-import type { AnalysisResult, CompanyReport } from './types'
+import type { AnalysisResult, CompanyReport, Filing } from './types'
 import { parseEnvelope, readRow } from './validate'
+import { fyStart } from './normalise'
 import { reconcile } from './reconcile'
 import { byDate, deriveBoard, deriveChanges, deriveLoans, deriveYears, findSuspectUnits } from './derive'
 import { collectFindings } from './findings'
@@ -7,15 +8,14 @@ import { describe, summarise, tellStory } from './story'
 
 export * from './types'
 
-/** validate -> normalise -> reconcile -> check -> derive -> narrate. Pure: same input, same report. */
+/** validate -> normalise -> reconcile -> derive -> check -> narrate. Pure: same input, same report. */
 export function analyse(input: unknown): AnalysisResult {
   const envelope = parseEnvelope(input)
-  if (!envelope.success) {
-    const problems = envelope.error.issues.map((i) => `${i.path.join('.') || 'file'}: ${i.message}`)
-    return { ok: false, error: `The file does not have the expected shape. ${problems.join('; ')}` }
-  }
-  const { company, note, filings: rows } = envelope.data
+  if (!envelope.ok) return envelope
+  const { company, note, filings: rows } = envelope
   const filings = reconcile(rows.map((raw, i) => readRow(raw, i + 1)))
+  const tooLong = yearsTooFarApart(filings)
+  if (tooLong) return { ok: false, error: tooLong }
   const live = filings.filter((f) => f.status === 'active')
 
   const suspects = findSuspectUnits(live.filter((f) => f.kind === 'accounts'))
@@ -61,10 +61,24 @@ function flags(key: string, ids: string[], id: string): boolean {
   return ids.includes(id)
 }
 
+/** Every year between the first and last accounts is shown, so one mistyped year could add a century of empty ones. */
+const MAX_YEARS = 60
+function yearsTooFarApart(filings: Filing[]): string | null {
+  const dated = filings.filter((f) => f.kind === 'accounts' && f.fy).sort((a, b) => a.fy!.localeCompare(b.fy!))
+  const [first, last] = [dated[0], dated.at(-1)]
+  if (!first || !last || fyStart(last.fy!) - fyStart(first.fy!) < MAX_YEARS) return null
+  return `The accounts run from FY ${first.fy} (${first.id}) to FY ${last.fy} (${last.id}). Up to ${MAX_YEARS} years can be shown. Check those two financial years for a typing mistake.`
+}
+
 export function analyseText(text: string): AnalysisResult {
+  if (!text.trim()) return { ok: false, error: 'The file is empty.' }
+  let input: unknown
   try {
-    return analyse(JSON.parse(text))
+    input = JSON.parse(text)
   } catch (e) {
-    return { ok: false, error: `The file is not valid JSON. ${e instanceof Error ? e.message : ''}`.trim() }
+    // The browser's own message is technical, but some name the line, which helps.
+    const line = /line (\d+)/.exec(e instanceof Error ? e.message : '')?.[1]
+    return { ok: false, error: `The file is not valid JSON.${line ? ` The problem is at or just before line ${line}.` : ''} Look for a missing comma, quotation mark or bracket.` }
   }
+  return analyse(input)
 }

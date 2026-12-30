@@ -76,7 +76,10 @@ describe('findings', () => {
   it('describes the loan by filing dates only', () => {
     const f = finding('Filing dates out of sequence')
     expect(f.title).toBe('Repayment filing predates loan registration filing by 204 days')
-    expect(f.detail).toContain('S1190 sits between S1171')
+    for (const said of ['S1190', '30 Jun 2019', 'S1102', '20 Jan 2020']) expect(f.detail).toContain(said)
+    expect(f.notEstablished).toContain('Whether both filings concern the same loan')
+    // The order of filing IDs says nothing certain about dates, so it is not used as evidence.
+    expect(JSON.stringify(f)).not.toMatch(/By ID|sits between|suggests its date/)
     expect(r.loans).toMatchObject([{ state: 'out-of-sequence' }])
     expect(r.filings.find((x) => x.id === 'S1190')!.filed.iso).toBe('2019-06-30')
   })

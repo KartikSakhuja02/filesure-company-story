@@ -33,7 +33,12 @@ export const formatInrExact = (value: number): string => `${value < 0 ? '-' : ''
 export const formatPct = (value: number, signed = true): string =>
   `${value > 0 && signed ? '+' : ''}${(Math.round(value * 10) / 10).toFixed(1)}%`
 
-export const formatFiled = (m: Money): string => `${String(m.raw)} ${m.unit ?? '(unit not recognised)'}`
+/** The value as written in the file. A field that is absent, null or blank was not supplied, which is not zero. */
+export const supplied = (m: Money): boolean => m.raw != null && m.raw !== ''
+const written = (m: Money) => (typeof m.raw === 'object' ? JSON.stringify(m.raw) : String(m.raw))
+export const formatFiled = (m: Money): string => (supplied(m) ? `${written(m)} ${m.unit ?? '(unit not recognised)'}` : 'Not supplied')
+/** "96.4 / 4.1 lakhs". The unit follows the last amount that was supplied. */
+export const formatFiledPair = (a: Money, b: Money): string => `${supplied(a) && supplied(b) ? written(a) : formatFiled(a)} / ${formatFiled(b)}`
 
 export const formatIn = (value: number, unit: Unit): string => formatInr(toInr(value, unit))
 

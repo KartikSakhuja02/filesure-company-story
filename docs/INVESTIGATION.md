@@ -1,8 +1,8 @@
-# Data investigation and proposed architecture
+# Data investigation and architecture
 
 **Company:** Tarangini Packaging Private Limited
 **Source:** `Filings/filings.json` (3,164 bytes, SHA-256 `ba2e47f2…dadff1c`, unchanged by this investigation)
-**Status:** approved, with two factual corrections applied (F2 and F4).
+**Status:** written and approved before any code, with two factual corrections (F2 and F4). Since updated where the application differs.
 
 **Dates:** every date in the source is a *filing* date. The file never states when an event or transaction actually happened. All dates, orderings and day counts below compare filing dates only.
 
@@ -53,7 +53,7 @@ Rupee values are the filed value multiplied by the declared unit. Margin is prof
 
 - **Filings:** S1239, compared with S1204 and S1266
 - **Original values:** `unit: "lakhs"`, `revenue: 8.91`, `profit: 0.77`
-- **Confirmed:** Read as declared, revenue is ₹8.91 lakh. That is 72x below the previous year and 126x below the next.
+- **Confirmed:** Read as declared, revenue is ₹8.91 lakh. The previous year reports about 72 times as much and the next about 126 times as much.
 - **Suspected:** The unit should be crores. Revenue would then be ₹8.91 crore, giving growth of +39.7% and then +26.2%. The two-decimal style also matches the crores filing (S1204); the other lakhs filings use one decimal.
 - **Not evidence:** The 8.6% margin fits the neighbouring years, but margin is the same in any unit, so it says nothing about which unit is right.
 - **Why it matters:** It decides whether the recent story is a collapse or steady growth.
@@ -66,10 +66,10 @@ Rupee values are the filed value multiplied by the declared unit. Margin is prof
 - **Original values:** S1102 "Loan registered", filed `2020-01-20`; S1190 "Loan repaid", filed `2019-06-30`. Both are Sample Bank, `12000000`.
 - **Confirmed:** The repayment filing (S1190) predates the registration filing (S1102) by 204 days. Lender and amount match. There is no loan or charge ID linking them.
 - **Not established:** When the loan was taken or repaid. Neither transaction date is in the file, so this is an inconsistency between filing dates, not proof that repayment came first.
-- **Suspected:** The filing date on S1190 is wrong. Filing IDs otherwise rise almost in step with dates, and S1190 sits between S1171 (15 Dec 2022) and S1204 (29 Oct 2023). A mistyped year, such as 2023, would fit.
-- **Limits of that evidence:** ID order is not strict. S1129 is dated 41 days after S1130. S1190 could also relate to an earlier loan that is not in this file.
+- **Not used as evidence:** S1190's ID falls between two IDs filed in 2022 and 2023. The file never says IDs were given out in date order, so this does not show that its date is wrong, and the application does not say so.
+- **Why not:** ID order is not strict. S1129 is dated 41 days after S1130. S1190 could also relate to an earlier loan that is not in this file.
 - **Why it matters:** Lawyers and lenders need to know whether a ₹1.2 crore loan is still outstanding.
-- **Treatment:** Show both events at their filed dates, linked by a warning. Do not re-date S1190 or calculate a loan duration. State the position as "repayment filing on record, filing dates out of sequence; verify", not "loan closed" or "loan outstanding".
+- **Treatment:** Show both events at their filed dates, linked by a warning. Do not re-date S1190 or calculate a loan duration. Say that a repayment to the same lender was filed 204 days before the registration and that the records do not say whether it is for the same loan, not "loan closed" or "loan outstanding".
 - **Affects:** Timeline and loan status only
 
 ### F3. Revised accounts for FY 2021-22 (High)
@@ -173,24 +173,24 @@ Rupee values are the filed value multiplied by the declared unit. Margin is prof
 | Filings | Observation | Severity | Treatment | Affects |
 |---|---|---|---|---|
 | Whole file | The top-level note reads "This company and every figure are made up." | **High** (presentation) | Show a visible disclosure | Neither |
-| S1129 | FY 2019-20 accounts were filed 287 days after year end; other original accounts took 210 to 213 days | Info | State the number. Do not call it late: I recall deadlines being extended that year, which needs checking | Timeline |
+| S1129 | FY 2019-20 accounts were filed 287 days after year end; other original accounts took 210 to 213 days | Info | Do not call it late. The file does not give the deadline that applied | Timeline |
 | S1129, S1130, S1190 | The file is in ID order, not date order | Low | Sort by parsed date, then ID | Timeline |
 | S1001, S1077, S1102, S1130, S1131, S1190 | `financial_year` is `null` | Info | Not an error: these are events. Do not count as missing years | Neither |
 | Whole file, S1171 | `note` is a disclaimer at the top level and a revision marker on a filing | Low | Treat them as separate fields | Financial (via F3) |
 | Whole file | Nothing covers FY 2025-26 | Info | State "data to 30 Oct 2025". Do not infer a missed filing | Timeline |
 | All events | `filed` is the filing date, not the event date | Medium | Label dates "Filed on" | Timeline |
 
-## 4. Proposed architecture
+## 4. Architecture
 
 One pure TypeScript function, with no backend, database or runtime AI. React only renders its result.
 
 ```
-filings.json (read-only)
+filings.json (read-only), or an uploaded file
   1 validate    unknown JSON -> typed rows + issues; bad rows are kept as "unreadable"
   2 normalise   dates, units to whole rupees; originals retained
   3 reconcile   group by ID, then by form + year; assign a status
-  4 check       cross-filing rules: scale, chronology, gaps
-  5 derive      metrics, growth, board, timeline, each with source IDs
+  4 derive      metrics, growth, directors, loans, each with source IDs
+  5 check       cross-filing findings: scale, chronology, gaps
   6 narrate     template sentences built from derived facts only
         -> CompanyReport -> React UI
 ```
@@ -198,7 +198,7 @@ filings.json (read-only)
 **Core rules**
 
 - **Every row is accounted for.** Each gets one status: `active`, `duplicate`, `superseded`, `conflict` or `unreadable`. A test checks that the statuses add up to the row count (here 17 + 1 + 1 = 19).
-- **Trust is separate from status.** S1239 is `active` but carries a `unit-suspect` finding, so calculations can exclude it while the UI still shows it.
+- **Trust is separate from status.** S1239 is `active`, but its year is marked `suspect`, so calculations exclude it while the UI still shows it.
 - **Metrics cannot lose their source.** A metric holds a value *or* a reason it is unavailable, plus its source IDs and formula. Missing never becomes `0`.
 - **Findings are data.** Each has a rule, severity, confirmed/suspected status, filing IDs, original values and treatment. The UI and the narrative read the same list.
 - **No filing IDs in the logic.** Rules are general, so a changed dataset still works.
@@ -219,15 +219,15 @@ The 20x and 3x thresholds are judgement calls. The largest genuine jump here is 
 
 | Decision | Alternative | Why |
 |---|---|---|
-| Process in the browser | API and database | 19 rows and one company. A backend adds failure points without benefit; the pure function can move to a server later |
+| Process in the browser | API and database | One company at a time. A backend adds failure points without benefit, and uploaded files stay private; the pure function can move to a server later |
 | Whole rupees as `number` | Decimal library | Values are far below the safe-integer limit. Rounding at conversion is enough |
 | Template narrative | LLM at runtime | Repeatable, testable and traceable; an LLM could invent causes. The cost is plainer prose |
 | Exclude and flag FY 2023-24 | Auto-correct to crores | Correcting asserts something the file does not prove. The cost is a visible gap in the headline chart |
 | General rules | Fix the known rows | More work, but survives a changed dataset |
 
-**Stack:** React, TypeScript, Vite, Tailwind, Recharts and Lucide are suitable. I would add **Vitest**, because correctness is the main risk, and **Zod**, because TypeScript types do not check JSON at runtime.
+**Stack:** React, TypeScript, Vite, Tailwind, Recharts and Lucide. **Vitest** was added because correctness is the main risk, and **Zod** because TypeScript types do not check JSON at runtime.
 
-**Proposed screens:** a one-page story with a summary, revenue and profit chart, timeline, people and capital, and a "Needs checking" panel. Every figure opens its source filing.
+**Interface:** one page with an opening, revenue and profit charts, the written story, "Needs checking", a timeline, people and capital, and a register of every source row. Figures open their source filings.
 
 ## 5. Edge cases an evaluator might test
 
@@ -260,7 +260,7 @@ The 20x and 3x thresholds are judgement calls. The largest genuine jump here is 
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D1 | FY 2023-24 on the chart | Leave it out of the trend line, with a hollow marker at the crores reading labelled "if crores; unverified" |
-| D2 | Loan position | "Repayment filing on record, filing dates out of sequence; verify" |
+| D1 | FY 2023-24 on the chart | Leave it out of the trend line, and plot only the filed value, in ochre with "unit to verify". The crores reading stays in the finding and the evidence panel |
+| D2 | Loan position | A repayment to the same lender was filed 204 days before the registration; whether it is the same loan is not known |
 | D3 | Runtime AI | None |
 | D4 | Added libraries | Vitest and Zod |

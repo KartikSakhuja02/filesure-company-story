@@ -3,6 +3,7 @@ import type { CompanyReport } from '../pipeline'
 import { calculationUse } from '../pipeline/derive'
 import { statusOf } from './common'
 import { Code, Dialog } from './Dialog'
+import { saveText } from './save'
 
 /** Source rows are exported untouched, beside how each was used. */
 export function exportReport(r: CompanyReport): string {
@@ -21,18 +22,19 @@ export function exportReport(r: CompanyReport): string {
   }, null, 2)
 }
 
+/** The company's name as a file name: letters and digits of any script, and nothing a file system could trip over. */
+export const exportName = (company: string) =>
+  `${company.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').slice(0, 60).replace(/^-|-$/g, '') || 'company'}-analysis.json`
+
 export function ExportDialog({ report, open, onClose }: { report: CompanyReport; open: boolean; onClose: () => void }) {
   const [message, setMessage] = useState('')
-  const json = useMemo(() => exportReport(report), [report])
+  // Only worked out when asked for. A long record takes a moment.
+  const json = useMemo(() => (open ? exportReport(report) : ''), [report, open])
   const copy = () => {
     Promise.resolve().then(() => navigator.clipboard.writeText(json))
       .then(() => setMessage('Copied.'), () => setMessage('Your browser blocked copying. Use Download instead.'))
   }
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
-    Object.assign(document.createElement('a'), { href: url, download: 'filing-story.json' }).click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
+  const download = () => saveText(exportName(report.company), json)
   return (
     <Dialog open={open} wide onClose={() => { setMessage(''); onClose() }} title="Export as JSON" subtitle={`${report.company}. Source rows are unchanged.`}
       footer={<>

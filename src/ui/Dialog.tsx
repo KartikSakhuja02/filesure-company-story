@@ -1,19 +1,24 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 
+/** Notes the width of the scrollbar before it goes. Skipped when another window has already hidden it. */
+export function holdPage() {
+  if (!document.querySelector('dialog[open]')) document.documentElement.style.setProperty('--scrollbar', `${innerWidth - document.documentElement.clientWidth}px`)
+}
+
 export function Dialog({ open, title, subtitle, onClose, footer, wide, children }: {
   open: boolean; title: string; subtitle?: string; onClose: () => void; footer?: ReactNode; wide?: boolean; children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    if (open && !ref.current?.open) ref.current?.showModal()
+    if (open && !ref.current?.open) { holdPage(); ref.current?.showModal() }
     if (!open && ref.current?.open) ref.current.close()
   }, [open])
   return (
     <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} aria-label={title}
       className={`m-auto max-h-[85dvh] w-[calc(100%-2rem)] flex-col overflow-hidden rounded-sm bg-sheet text-ink shadow-2xl backdrop:bg-ink/45 open:flex open:animate-appear backdrop:animate-appear ${wide ? 'max-w-2xl' : 'max-w-xl'}`}>
       <header className="flex items-start justify-between gap-4 border-b border-ink px-4 pt-5 pb-4 sm:px-6">
-        <div>
+        <div className="min-w-0">
           <h2 className="font-serif text-item">{title}</h2>
           {subtitle && <p className="mt-0.5 text-note text-muted">{subtitle}</p>}
         </div>

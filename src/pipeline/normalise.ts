@@ -19,13 +19,16 @@ const KINDS: Record<string, Kind> = {
   'director joined': 'director-joined',
 }
 
+/** Only the names listed above. A plain lookup would also find words such as "constructor", which every object has. */
+const lookUp = <T>(names: Record<string, T>, name: string): T | undefined => (Object.hasOwn(names, name) ? names[name] : undefined)
+
 export const UNITS = Object.keys(FACTOR) as Unit[]
 
-export const parseKind = (form: string): Kind => KINDS[form.trim().toLowerCase()] ?? 'unknown'
+export const parseKind = (form: string): Kind => lookUp(KINDS, form.trim().toLowerCase()) ?? 'unknown'
 
 export function parseUnit(raw: unknown): Unit | null {
   if (typeof raw !== 'string') return null
-  return UNIT_NAMES[raw.trim().toLowerCase().replace(/\.$/, '')] ?? null
+  return lookUp(UNIT_NAMES, raw.trim().toLowerCase().replace(/\.$/, '')) ?? null
 }
 
 /** Accepts numbers and plain numeric text. Anything else is null, never zero. */
@@ -34,7 +37,8 @@ export function parseNumber(raw: unknown): number | null {
   if (typeof raw !== 'string') return null
   const text = raw.trim()
   if (!/^-?\d[\d,]*(\.\d+)?$/.test(text)) return null
-  return Number(text.replaceAll(',', ''))
+  const value = Number(text.replaceAll(',', ''))
+  return Number.isFinite(value) ? value : null
 }
 
 /** Rounding matters: 4.1 * 100000 is 409999.99999999994 in floating point. */
@@ -42,7 +46,9 @@ export const toInr = (value: number, unit: Unit): number => Math.round(value * F
 
 export function parseMoney(raw: unknown, unit: Unit | null): Money {
   const filed = parseNumber(raw)
-  return { raw, filed, unit, inr: filed === null || unit === null ? null : toInr(filed, unit) }
+  const inr = filed === null || unit === null ? null : toInr(filed, unit)
+  // Past this size a whole number of rupees can no longer be held exactly, so it is not used.
+  return { raw, filed, unit, inr: inr !== null && Number.isSafeInteger(inr) ? inr : null }
 }
 
 function isoIfReal(y: number, m: number, d: number): string | null {
@@ -68,10 +74,10 @@ export function parseFilingDate(raw: unknown): FilingDate {
   return { raw: text, iso: null, format: 'invalid', ambiguous: false }
 }
 
-/** Indian financial year such as "2018-19"; the second part must follow the first. */
+/** Indian financial year such as "2018-19"; the second part must follow the first. Outside 1900 to 2099 it is a mistyped year. */
 export function parseFy(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
-  const m = /^(\d{4})-(\d{2})$/.exec(raw.trim())
+  const m = /^((?:19|20)\d{2})-(\d{2})$/.exec(raw.trim())
   return m && (Number(m[1]) + 1) % 100 === Number(m[2]) ? m[0] : null
 }
 

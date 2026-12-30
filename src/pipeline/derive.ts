@@ -1,5 +1,5 @@
 import type { CalculationUse, Change, Filing, Loan, Metric, Unit, YearFigures } from './types'
-import { fyFromStart, fyOfDate, fyStart, toInr, UNITS } from './normalise'
+import { daysBetween, fyFromStart, fyOfDate, fyStart, toInr, UNITS } from './normalise'
 import { formatDate, formatInr, joinList } from './format'
 import { groupBy } from './reconcile'
 
@@ -68,11 +68,11 @@ export function deriveYears(filings: Filing[], suspects: ReturnType<typeof findS
     const src = [filing.id]
     const metric = (m: typeof revenue, name: string): Metric =>
       m.inr !== null ? found(m.inr, src, `${name} as filed: ${String(m.raw)} ${m.unit}`)
-        : missing(m.unit === null ? 'The unit is missing or not recognised' : `${name} is missing or not a number`, src)
-    // The unit cancels out, so margin is available even when the unit is in doubt.
-    const margin: Metric = revenue.filed && profit.filed !== null
-      ? found((profit.filed / revenue.filed) * 100, src, 'profit / revenue, both as filed')
-      : missing('Needs profit and a non-zero revenue', src)
+        : missing(m.unit === null ? 'The unit is missing or not recognised' : m.filed === null ? `${name} is missing or not a number` : `${name} is too large to use`, src)
+    // Both come from this one filing, so the unit cancels out and margin is available even when the unit is in doubt.
+    const margin: Metric = revenue.inr !== null && profit.inr !== null && revenue.filed! > 0 && profit.filed !== null
+      ? found((profit.filed / revenue.filed!) * 100, src, 'profit / revenue, both as filed')
+      : missing('Needs a usable profit and revenue above zero', src)
     const suspect = suspects.get(fy)
     years.push({
       fy, filing, possiblyPartYear, margin,
@@ -122,7 +122,10 @@ export function changeBetween(a: YearFigures, b: YearFigures): Change {
   }
 }
 
+/** Years whose revenue can be used. Growth is only ever measured between these. */
 export const trusted = (years: YearFigures[]) => years.filter((y) => y.state === 'reported' && y.revenue.ok)
+/** Years whose profit can be used. A year can be in one list and not the other, because accounts may give only one of the two. */
+export const withProfit = (years: YearFigures[]) => years.filter((y) => y.state === 'reported' && y.profit.ok)
 
 export function deriveChanges(years: YearFigures[]): Change[] {
   const ok = trusted(years)
@@ -170,26 +173,27 @@ export function deriveLoans(filings: Filing[]): Loan[] {
     let summary: string
     if (matched.length === 0) {
       state = 'no-repayment-filing'
-      summary = 'No repayment filing in this dataset. That does not prove the loan is outstanding.'
+      summary = 'These filings include no repayment. That does not prove the loan is still owed.'
     } else if (total === null || reg.amount!.inr === null || matched.some((f) => !f.filed.iso) || !reg.filed.iso) {
       state = 'undetermined'
-      summary = 'A repayment filing is on record, but an amount or date cannot be read. Verify.'
+      summary = 'A repayment was filed, but an amount or a date cannot be read, so it is not clear how much of this loan it covers.'
     } else if (matched.some((f) => f.filed.iso! < reg.filed.iso!)) {
       state = 'out-of-sequence'
-      summary = 'Repayment filing on record, filing dates out of sequence. Verify.'
+      const early = matched.find((f) => f.filed.iso! < reg.filed.iso!)!
+      summary = `A repayment to the same lender was filed on ${formatDate(early.filed.iso)}, ${daysBetween(early.filed.iso!, reg.filed.iso!)} days before this registration. The records do not say whether it is for the same loan.`
     } else if (total < reg.amount!.inr) {
       state = 'part-repayment-filed'
-      summary = `Repayment filings cover ${formatInr(total)} of ${formatInr(reg.amount!.inr)}.`
+      summary = `Repayments filed so far cover ${formatInr(total)} of ${formatInr(reg.amount!.inr)}.`
     } else {
       state = 'repayment-filed'
-      summary = `Repayment filing on record, filed ${joinList(matched.map((f) => formatDate(f.filed.iso)))}.`
+      summary = `Repayment was filed on ${joinList(matched.map((f) => formatDate(f.filed.iso)))}.`
     }
     loans.push({ lender, registered: reg, repayments: matched, state, summary })
   }
   for (const f of repaid.filter((r) => !used.has(r))) {
     loans.push({
       lender: f.lender ?? 'Lender not stated', registered: null, repayments: [f], state: 'no-registration-filing',
-      summary: 'Repayment filing with no matching registration filing in this dataset.',
+      summary: 'A repayment was filed, but these filings do not include the registration of a matching loan.',
     })
   }
   return loans

@@ -1,7 +1,12 @@
+import { X } from 'lucide-react'
+import { useRef } from 'react'
+import { flushSync } from 'react-dom'
 import type { CompanyReport, Filing } from '../pipeline'
 import { plural } from '../pipeline/format'
 import { fyFromStart } from '../pipeline/normalise'
+import { rowClaim } from './claims'
 import { Section, Sources, statusOf } from './common'
+import { YearStatus, YearTag } from './YearSelection'
 
 /**
  * Rewrites a typed financial year to the filed form: with or without "FY", any case, spacing or
@@ -28,15 +33,35 @@ export function searchRows(report: CompanyReport, query: string): Filing[] {
   })
 }
 
-export function Register({ report, query }: { report: CompanyReport; query: string }) {
+/** A table this long is laid out only when it comes near the screen. Otherwise every chart label measured on the page would lay it out again. */
+const LONG = 100
+
+export function Register({ report, query, onQuery }: { report: CompanyReport; query: string; onQuery: (q: string) => void }) {
   const rows = searchRows(report, query)
-  const cell = 'py-1 pr-6 last:pr-0'
-  const head = 'z-10 bg-paper shadow-[inset_0_-1px_0_var(--color-ink)] lg:sticky lg:top-[6.5rem]'
+  const table = useRef<HTMLDivElement>(null)
+  const clear = () => {
+    flushSync(() => onQuery(''))
+    // The button has gone, so focus moves to the rows it was filtering.
+    table.current?.focus({ preventScroll: true })
+  }
+  const cell = 'py-1 pr-6 transition-colors last:pr-0'
+  // Filed text can be any length. It wraps, so one long value cannot widen the table without end.
+  const fit = 'block min-w-20 max-w-64 wrap-anywhere'
+  const mark = 'group-hover/row:bg-wash group-active/row:bg-wash group-has-focus-visible/row:bg-wash'
+  const head = 'z-10 bg-paper shadow-[inset_0_-1px_0_var(--color-ink)] lg:sticky lg:top-(--header)'
   return (
-    <Section id="register" title="Filing register" note="Every row in the supplied file and how it was used."
+    <Section id="register" title="Filing register" note="Every row in the file and how it was used."
+      className={report.filings.length > LONG ? '[content-visibility:auto] [contain-intrinsic-size:auto_100vh]' : ''}
       margin={<span className="tabular-nums">Showing {rows.length} of {plural(report.filings.length, 'row')}</span>}>
+      {query.trim() && (
+        <div data-search className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-l-3 border-evidence bg-evidence-wash py-2 pr-2 pl-3">
+          <p className="min-w-0 flex-[1_1_12rem] text-data">{rows.length ? `${rows.length} of ${plural(report.filings.length, 'row')} match` : 'No rows match'} <strong className="font-semibold">“{query.trim()}”</strong></p>
+          <button type="button" onClick={clear} className="button bg-sheet"><X size={16} aria-hidden />Clear search</button>
+        </div>
+      )}
+      <div className="mb-2"><YearStatus filings={rows} partial={query.trim() ? 'in this search' : undefined} /></div>
       <p className="mb-2 text-note text-muted md:hidden">Scroll the table sideways to see every column.</p>
-      <div className="overflow-x-auto lg:overflow-visible" tabIndex={0} role="region" aria-label="Filing register">
+      <div ref={table} className="overflow-x-auto max-lg:pb-1 lg:overflow-visible" tabIndex={0} role="region" aria-label="Filing register">
         <table className="w-full min-w-[46rem] border-separate border-spacing-0 text-left text-data">
           <thead>
             <tr>
@@ -49,13 +74,13 @@ export function Register({ report, query }: { report: CompanyReport; query: stri
             {rows.map((f) => {
               const status = statusOf(report, f)
               return (
-                <tr key={f.row} className="group/row">
-                  <td className={`${cell} bg-paper group-hover/row:bg-wash max-lg:sticky max-lg:left-0`}><Sources ids={[f.id]} /></td>
-                  <td className={`${cell} text-muted tabular-nums group-hover/row:bg-wash`}>{f.row}</td>
-                  <td className={`${cell} font-medium group-hover/row:bg-wash`}>{f.form}</td>
-                  <td className={`${cell} group-hover/row:bg-wash`}>{f.filed.raw || 'None'}</td>
-                  <td className={`${cell} group-hover/row:bg-wash ${f.fyRaw ? '' : 'text-muted'}`}>{f.fyRaw ?? 'Not applicable'}</td>
-                  <td className={`${cell} group-hover/row:bg-wash ${status.look}`}>{status.text}</td>
+                <tr key={f.row} data-claim-area className="group/row">
+                  <td className={`${cell} bg-paper ${mark} max-lg:sticky max-lg:left-0`}><span className="block max-w-40 sm:max-w-64"><Sources claim={rowClaim(report, f)} /></span></td>
+                  <td className={`${cell} text-muted tabular-nums ${mark}`}>{f.row}</td>
+                  <td className={`${cell} font-medium ${mark}`}><span data-claim className={fit}>{f.form}</span><span className="block"><YearTag filing={f} /></span></td>
+                  <td className={`${cell} ${mark}`}><span className={fit}>{f.filed.raw || 'None'}</span></td>
+                  <td className={`${cell} ${mark} ${f.fyRaw ? '' : 'text-muted'}`}><span className={fit}>{f.fyRaw ?? 'Not applicable'}</span></td>
+                  <td className={`${cell} ${mark} ${status.look}`}>{status.text}</td>
                 </tr>
               )
             })}

@@ -14,6 +14,8 @@ Each colour has one meaning. Contrast is measured against the page background.
 | Doubt | `#8a4b00` | Anything uncertain or worth checking | 6.5 |
 | Loss | `#b42318` | Losses and the negative margins they cause | 6.2 |
 
+The opening uses the same meanings on ledger green, `#0c3a35`: text `#f1f5f1`, supporting text `#b9cec8`, evidence `#a9ded4`, doubt `#f2b25c`, loss `#ffb3a7`. All are at least 4.5 to 1 against the green, checked by a test. Green is the brand. It says nothing about the company's finances.
+
 A fall in revenue stays in ink, because it is not a loss. Doubt also has a hollow marker or a written label, so it never depends on colour alone.
 
 ## Type
@@ -24,14 +26,34 @@ A fall in revenue stays in ink, because it is not a loss. Doubt also has a hollo
 | Inter | Body text, figures and tables |
 | Spline Sans Mono | Filing IDs and source records |
 
-All three are bundled locally.
+All three are bundled locally. The opening sets the serif in its display cut, and the sections below in its text cut.
+
+## The opening and the filing strip
+
+- One mark for each filing ID, one stroke for each source row, one point under the line for each filing date. So the three counts can be seen.
+- Marks are evenly spaced in filing order, not placed on a time scale. Tall marks are accounts and short ones are other filings. Height is never an amount, and the page says so.
+- Only filings that differ carry a word: repeated rows, replaced, revised, or a unit in doubt. A bracket joins two filings that are out of order.
+- From 1024 px, a line joins the doubtful figure and the latest revenue to their filings. Its ends are measured on the page.
+- With too little room, the strip scrolls sideways instead of shrinking. It opens at the latest filings and stops at whole marks. The note on a bracket then sits below it, outside the part that scrolls.
+- The line above the marks keeps its height whatever it says, so describing or opening a filing never moves them.
+- Each calendar year leads to the same year in the timeline. It does not change the marked financial year.
+- Below the strip there are three areas: the conclusion, the main caveat, and the latest revenue and profit. Directors are in People and capital.
+- `src/ui/filings.ts` holds what each mark means.
+- An ID over 16 characters takes more lines, not a wider mark.
 
 ## Layout
 
 - From 1200 px, evidence sits in a margin on the right. Below that it moves under the text it supports.
+- Selecting a filing opens its evidence beside the claim, on whichever side leaves the claim clear, or in a bottom sheet below 1200 px. It never covers the page header, and the page never moves sideways.
 - Lines and space separate content. A filled box means a source record or something to select.
 - On small screens, wide tables scroll sideways with the first column fixed.
-- Motion is limited to hover, opening a row or window, and a brief tint on a point reached by a link. It is off when the device asks for reduced motion.
+- Revenue and profit are one figure: the same years, two scales, one hatched band for missing accounts. A doubtful value is drawn as filed, in ochre, and never joins the line.
+- Year labels thin out when they would touch. They count back from the latest, and the chosen year always shows.
+- The years under the charts are their axis and a picker. A chosen year is marked in both charts, the table, timeline and register. A solid tag means the filing is labelled with that year. An outlined tag means it has no year label and was filed during it.
+- Charts are drawn once, when first seen. Only the line and columns move. Points, values and axes are there from the start.
+- Lines and shapes are drawn once, when first seen: the opening (under 600ms), the rule above each section, the timeline and the charts. Text and values never fade in, and figures never move.
+- Other motion answers the reader: hover and focus (120ms), opening a finding (220ms), the evidence panel (360ms), and a brief tint on a point reached by a link. One easing curve is used throughout.
+- All of it is off when the device asks for reduced motion.
 - Light theme only.
 
 ## Earlier design
@@ -40,8 +62,12 @@ The first interface followed two Google Stitch screens. Their generated code con
 
 ## Screenshots
 
-These show this app reading the supplied `filings.json`.
+Taken from the production build reading the supplied `filings.json`. Each of the first three joins two or three screens of the same page.
 
 | Desktop, 1440 px | Tablet, 768 px | Mobile, 390 px |
 |---|---|---|
 | ![Desktop](screenshots/desktop-1440.png) | ![Tablet](screenshots/tablet-768.png) | ![Mobile](screenshots/mobile-390.png) |
+
+A statement in the story with its evidence open, at 1440 px:
+
+![Evidence panel](screenshots/evidence-1440.png)

@@ -32,7 +32,7 @@ describe('each colour has one meaning', () => {
 })
 
 it('gives every story point its evidence', () => {
-  const story = real.slice(real.indexOf('id="story"'), real.indexOf('id="figures"'))
+  const story = real.slice(real.indexOf('id="story"'), real.indexOf('id="checks"'))
   const points = story.split('<h3').slice(1)
   expect(points).toHaveLength(5)
   for (const p of points) expect(p).toMatch(/aria-label="Open filing \w+"/)

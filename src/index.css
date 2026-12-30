@@ -1,7 +1,10 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
-@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/source-serif-4/opsz.css";
 @import "@fontsource/spline-sans-mono/500.css";
+
+/* Stands in while the serif loads, at about its width, so the company name does not rewrap. */
+@font-face { font-family: "Serif stand-in"; src: local("Georgia"); size-adjust: 88%; }
 
 /* "The annotated file". Each colour has one meaning; see design/README.md. */
 @theme {
@@ -12,6 +15,8 @@
   --color-muted: #4a5568;          /* supporting text */
   --color-evidence: #00625b;       /* filing IDs and links */
   --color-evidence-wash: #e3efec;
+  --color-on-evidence: #ffffff;
+  --color-evidence-pale: #a9ded4;  /* the same, on the green opening */
   --color-doubt: #8a4b00;          /* uncertain or needs checking */
   --color-doubt-wash: #fbf0dc;
   --color-loss: #b42318;           /* negative financial values only */
@@ -24,40 +29,285 @@
   --breakpoint-margin: 75rem;      /* wide enough for the evidence margin */
   --radius-xs: 2px; --radius-sm: 4px;
   --font-sans: "Inter Variable", sans-serif;
-  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+  --font-serif: "Source Serif 4 Variable", "Serif stand-in", Georgia, serif;
   --font-mono: "Spline Sans Mono", monospace;
 
-  --text-name: 36px; --text-name--line-height: 40px; --text-name--letter-spacing: -0.02em; --text-name--font-weight: 600;
-  --text-name-lg: 56px; --text-name-lg--line-height: 60px; --text-name-lg--letter-spacing: -0.025em; --text-name-lg--font-weight: 600;
-  --text-lead: 22px; --text-lead--line-height: 31px; --text-lead--letter-spacing: -0.005em;
-  --text-lead-lg: 28px; --text-lead-lg--line-height: 39px; --text-lead-lg--letter-spacing: -0.01em;
+  --text-conclusion: clamp(20px, 9px + 2cqi, 34px); --text-conclusion--line-height: 1.25; --text-conclusion--letter-spacing: -0.01em;
+  --text-doubtful: clamp(28px, 19px + 1.6cqi, 40px); --text-doubtful--line-height: 1.15; --text-doubtful--letter-spacing: -0.02em;
   --text-section: 26px; --text-section--line-height: 32px; --text-section--letter-spacing: -0.015em; --text-section--font-weight: 600;
   --text-section-lg: 32px; --text-section-lg--line-height: 38px; --text-section-lg--letter-spacing: -0.02em; --text-section-lg--font-weight: 600;
   --text-item: 20px; --text-item--line-height: 27px; --text-item--letter-spacing: -0.01em; --text-item--font-weight: 600;
-  --text-figure: 36px; --text-figure--line-height: 42px; --text-figure--letter-spacing: -0.03em; --text-figure--font-weight: 600;
-  --text-figure-lg: 48px; --text-figure-lg--line-height: 54px; --text-figure-lg--letter-spacing: -0.035em; --text-figure-lg--font-weight: 600;
   --text-second: 24px; --text-second--line-height: 30px; --text-second--letter-spacing: -0.02em; --text-second--font-weight: 600;
   --text-body: 16px; --text-body--line-height: 26px;
   --text-data: 14px; --text-data--line-height: 20px;
   --text-note: 13px; --text-note--line-height: 19px;
   --text-id: 13px; --text-id--line-height: 18px; --text-id--font-weight: 500;
 
-  --animate-appear: appear 150ms ease-out;
+  --ease-file: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* One pace throughout: feedback 120ms, opening and closing 220ms, panels 360ms. Drawing takes longer, and happens once. */
+  --default-transition-duration: 120ms; --default-transition-timing-function: var(--ease-file);
+  --animate-appear: appear 120ms var(--ease-file);
   @keyframes appear { from { opacity: 0; } }
 }
 
 /* Text with its evidence beside it. Below 1200px the evidence moves under the text it supports. */
 @utility annotated { @apply grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-3 margin:grid-cols-[minmax(0,1fr)_18.5rem]; }
-@utility page { @apply mx-auto w-full max-w-[78rem] px-4 sm:px-6; }
-@utility button { @apply inline-flex min-h-9 items-center gap-2 rounded-sm border border-control px-3.5 text-data font-medium transition-colors duration-150 hover:bg-wash; }
+@utility page {
+  @apply mx-auto w-full max-w-[78rem];
+  --gutter: 1rem;
+  @media (width >= 40rem) { --gutter: 1.5rem; }
+  /* Clear of a phone's notch when it is held sideways. */
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+/* The header and the opening use more of a wide screen than the sections below. */
+@utility wide {
+  @apply mx-auto w-full max-w-[100rem];
+  --gutter: 1rem;
+  @media (width >= 40rem) { --gutter: 1.5rem; }
+  @media (width >= 80rem) { --gutter: 3rem; }
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+/* Text with its filing IDs beside it. IDs too long to sit there move below, so they never squeeze the text. */
+@utility beside { @apply flex flex-wrap justify-between gap-x-4; > :first-child { flex: 1 1 11rem; min-width: 0; } > :last-child { min-width: 0; max-width: 100%; } }
+@utility button { @apply inline-flex min-h-9 items-center gap-2 rounded-sm border border-control px-3.5 text-data font-medium transition-colors hover:bg-wash active:bg-line pointer-coarse:min-h-11; }
+/* A small control keeps its size, and on a touch screen answers to a fingertip-sized area around it. */
+@utility touch {
+  position: relative;
+  @media (pointer: coarse) { &::after { content: ""; position: absolute; inset: -6px -4px; } }
+}
+
+/* A year with no accounts, down both plots. */
+@utility hatched { background: repeating-linear-gradient(135deg, var(--color-line) 0 1px, transparent 1px 7px); }
+
+/* The opening. The same meanings as above, in colours that can be read on ledger green. Green is the brand here, never a judgement. */
+.board {
+  --color-ink: #f1f5f1; --color-muted: #b9cec8; --color-evidence: var(--color-evidence-pale); --color-evidence-wash: transparent; --color-on-evidence: #0c3a35;
+  --color-doubt: #f2b25c; --color-loss: #ffb3a7; --color-paper: #0c3a35; --color-wash: #164a44; --color-line: #4d756d; --color-control: #8fb5ad;
+  background: #0c3a35; color: var(--color-ink);
+}
+[data-cover] {
+  container-type: inline-size; display: flex; flex-direction: column; padding-block: 0.625rem 1.25rem;
+  h1 {
+    /* On one line where that is still large, otherwise on two, otherwise on three or more. The widths, in ems, come from names.ts. */
+    --on-one: calc(100cqi / var(--one)); --on-two: calc(96cqi / var(--two)); --on-three: calc(100cqi / var(--three));
+    font: 420 max(clamp(0px, (var(--on-one) - 4.5rem) * 1000, min(var(--on-one), 6.5rem)), clamp(0px, (var(--on-two) - 2.375rem) * 1000, min(var(--on-two), 4.75rem, max(2.5rem, 14vh))), min(var(--on-three), 2.375rem), 1.75rem) / 1.02 var(--font-serif);
+    letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: anywhere; margin: 0.75rem 0 0 -0.03em;
+  }
+}
+[data-facts] { display: flex; flex-direction: column; margin-top: 0.75rem; }
+/* Its facts are placed on the same grid as the rest. */
+[data-headline] { display: contents; }
+[data-fact] {
+  dt { font-size: 0.875rem; line-height: 1.25rem; }
+  [data-note] { display: flex; flex-wrap: wrap; margin-top: 0.25rem; align-items: center; column-gap: 0.75rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--color-muted); }
+  [data-second] { font: 500 1.5rem / 1.25 var(--font-serif); letter-spacing: -0.015em; }
+  [data-figure] {
+    font: 450 min(9.25rem, calc(var(--share, 62cqi) / (var(--digits) * 0.42))) / 1.15 var(--font-serif); margin-top: -0.08em; letter-spacing: -0.04em; white-space: nowrap;
+    + [data-note] { margin-top: 0; }
+    small { font-size: max(0.31em, 1.375rem); letter-spacing: -0.01em; }
+  }
+}
+/* Lines a filing ID up with the text above it, past its own padding. */
+[data-fact] .sources { margin-inline: -6px; }
+[data-fact="profit"] { order: 1; margin-top: 0.125rem; }
+[data-fact="caveat"] {
+  order: 2; margin-top: 0.5rem; padding-top: 0.375rem; border-top: 2px solid var(--color-doubt);
+  h2 { font-size: 1rem; line-height: 1.5rem; font-weight: 600; color: var(--color-doubt); }
+}
+/* On a phone each amount shares a line with its name, so the main facts fit on the first screen. */
+@media (width < 40rem) {
+  [data-fact="profit"], [data-fact="caveat"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; align-items: baseline; > * { grid-column: 1 / -1; } > :is(dt, h2) { grid-column: 1; } > :is([data-second], [data-value]) { grid-area: 1 / 2; } }
+}
+[data-fact="conclusion"] { order: 3; margin-top: 0.5rem; }
+[data-record] { margin-top: 0.625rem; padding-top: 0.625rem; border-top: 1px solid var(--color-line); }
+
+/* Worked out once for the whole strip, not again for every mark. With hundreds of filings that is most of the cost of drawing it. */
+@property --slot { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --raise { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --words { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --tall { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --id { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+/* The filing strip. Every filing has the same width, and never less than a fingertip can hit. */
+[data-strip] {
+  --least: 3.5rem; --need: max(var(--least), min(var(--chars), 16) * 0.5rem + 0.625rem); --slot: var(--need); --tall: 3rem; --id: calc(0.875rem + var(--id-lines) * 1.125rem); --year: 1.625rem; --tier: 3.5rem;
+  /* Words side by side need this much. With less, the second of two is raised above the first. */
+  --raise: clamp(0px, (3.5rem - max(var(--slot), 100cqi / var(--count))) * 1000, 1rem);
+  @media (width >= 64rem) { --least: 3.25rem; --tall: clamp(3.25rem, 8vh, 4.75rem); --tier: 2.75rem; }
+  /* When it scrolls, whole marks fill the width, and the notes on the brackets move out below it. */
+  &[data-scrolls] { --slot: calc(100cqi / var(--fit)); --tier: 0.875rem; }
+  @media (pointer: coarse) { --year: 2.75rem; }
+}
+[data-least] { position: absolute; visibility: hidden; width: var(--need); }
+/* What a filing is, or how to read the strip. Two lines, or one where there is room. */
+[data-about] { height: 2.5rem; overflow: hidden; @media (width >= 64rem) { height: 1.25rem; display: flex; justify-content: space-between; column-gap: 2.5rem; } }
+[data-scroller] { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-left: 4px; scrollbar-width: thin; scrollbar-color: var(--color-control) transparent; padding: 3px 0 0.125rem 4px; margin-left: -4px; }
+[data-track] { --words: calc(1.25rem + var(--raise)); position: relative; min-width: calc(var(--count) * var(--slot)); max-width: calc(var(--count) * 9rem); padding-top: calc(var(--tiers) * var(--tier)); }
+[data-baseline] { position: absolute; inset-inline: 0; bottom: calc(var(--id) + var(--year)); height: 2px; background: var(--color-evidence); }
+[data-years-filed], [data-year] > ol { display: flex; }
+[data-year] { flex: var(--own) var(--own) 0; min-width: 0; }
+/* The year stays in view while any of its filings are. */
+[data-year-name] {
+  position: sticky; left: 0; width: max-content; white-space: nowrap; height: var(--year); font: 400 1.125rem / 1.5rem var(--font-serif); color: var(--color-muted);
+  > a { display: block; height: 100%; min-width: 2.75rem; text-decoration: underline 1px var(--color-line); text-underline-offset: 0.2em; &:is(:hover, :focus-visible) { color: var(--color-ink); text-decoration-color: currentColor; } &:focus-visible { outline-offset: -1px; } }
+}
+[data-mark] {
+  flex: 1 1 0; min-width: 0; scroll-snap-align: start;
+  > button { position: relative; display: grid; grid-template-rows: var(--words) var(--tall) var(--id); width: 100%; text-align: left; touch-action: manipulation; }
+  > button:focus-visible { outline-offset: -2px; }
+  [data-id] { grid-row: 3; align-self: start; margin-top: 0.75rem; max-width: 100%; overflow-wrap: anywhere; justify-self: start; font: 500 0.8125rem / 1.125rem var(--font-mono); padding-inline: 4px; margin-left: -4px; margin-bottom: 0.125rem; border-radius: 2px; transition: background-color 120ms, color 120ms; }
+  > button:is(:hover, :focus-visible, [data-active]) [data-id] { background: var(--color-evidence); color: var(--color-on-evidence); }
+  [data-word] { grid-row: 1; align-self: end; font-size: 0.8125rem; line-height: 1.25rem; white-space: nowrap; color: var(--color-muted); }
+  &[data-crowded] [data-word] { transform: translateY(calc(var(--raise) * -1)); }
+  [data-bar] { grid-row: 2; align-self: end; display: flex; gap: 4px; height: 50%; }
+  &[data-accounts] [data-bar] { height: 100%; }
+  [data-bar] > i { width: 9px; background: var(--color-evidence); }
+  [data-bar] > i[data-again] { width: 3px; }
+  &[data-look="replaced"] [data-bar] > i { background: linear-gradient(160deg, var(--color-evidence) 0 42%, transparent 42% 56%, var(--color-evidence) 56%); }
+  &[data-look="doubt"] {
+    [data-id], [data-word] { color: var(--color-doubt); }
+    > button:is(:hover, :focus-visible, [data-active]) [data-id] { background: var(--color-doubt); color: var(--color-on-evidence); }
+    [data-bar] > i:first-child { width: 15px; border: 2px solid var(--color-doubt); background: repeating-linear-gradient(135deg, var(--color-doubt) 0 1.5px, transparent 1.5px 5px); }
+  }
+  /* One point below the line for each date. Filings made on the same date share one. */
+  [data-tick], [data-tie] { position: absolute; top: calc(var(--words) + var(--tall)); height: 8px; }
+  [data-tick] { left: 0; width: 2px; background: var(--color-evidence); }
+  [data-tie] { left: -100%; width: calc(100% + 2px); border: solid var(--color-evidence); border-width: 0 2px 2px 0; }
+}
+[data-link] {
+  --step: calc(100% / var(--count));
+  position: absolute; top: calc(var(--tier) * var(--n)); left: calc(var(--step) * var(--from) + 4px); width: calc(var(--step) * var(--span)); height: calc(var(--tier) - 0.75rem);
+  a { position: absolute; bottom: 0; left: 0; display: inline-flex; align-items: center; min-height: 2rem; width: max-content; max-width: 15rem; padding-bottom: 5px; line-height: 1.25; }
+  @media (width >= 64rem) { a { max-width: none; } }
+  &[data-late] a { left: auto; right: 0; }
+  /* A bracket over the two filings. Each side reaches down to its own mark, or to the word above it. */
+  &::before, &::after { content: ""; position: absolute; top: 100%; border: 0 dashed var(--color-control); border-top-width: 1.5px; width: 50%; }
+  &::before { left: 0; border-left-width: 1.5px; height: calc(0.75rem + var(--below) + var(--drop-from)); }
+  &::after { right: 0; border-right-width: 1.5px; height: calc(0.75rem + var(--below) + var(--drop-to)); }
+}
+/* More filings this way: the line runs on into the margin. */
+[data-more] { position: absolute; top: calc(var(--tiers) * var(--tier) + 1.25rem + var(--raise) + var(--tall) + 1px); height: 2px; width: 1rem; pointer-events: none; }
+[data-more="before"] { right: 100%; background: linear-gradient(to left, var(--color-evidence), transparent); }
+[data-more="after"] { left: 100%; background: linear-gradient(to right, var(--color-evidence), transparent); }
+.board .button:disabled { border-color: var(--color-line); color: var(--color-control); cursor: default; background: none; }
+
+/* The two facts that hang from their filings. They step back while evidence is open, so only its own line is followed. */
+[data-hang-line] { fill: none; stroke: var(--color-evidence); stroke-width: 2; stroke-dasharray: var(--length); transition: opacity 120ms; }
+[data-hang-line="doubt"] { stroke: var(--color-doubt); }
+html:has(dialog.evidence[open]) [data-hang-line] { opacity: 0.25; }
+
+/* Tablets, and phones held sideways. */
+@media (40rem <= width < 64rem) {
+  [data-facts] { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 2.5rem; }
+  [data-fact="revenue"] { --share: 33cqi; }
+  [data-fact="caveat"] { grid-area: 1 / 2 / span 2; margin-top: 0; align-self: start; }
+  [data-fact="conclusion"] { grid-column: 1 / -1; margin-top: 1rem; }
+  [data-fact="profit"] { margin-top: 0.5rem; }
+  [data-strip] { --tall: 4rem; }
+}
+@media (width >= 64rem) {
+  [data-cover] { padding-block: 1.25rem 2.5rem; h1 { margin-top: clamp(0.75rem, 6vh - 2rem, 2rem); } }
+  [data-record] { order: 1; margin-top: clamp(0.5rem, 2vh, 1.5rem); padding-top: 0; border-top: 0; }
+  [data-facts] { order: 2; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 1.3fr); grid-template-rows: auto 1fr; column-gap: 3.5rem; margin-top: clamp(1.75rem, 4vh, 2.5rem); }
+  [data-fact] { margin-top: 0; }
+  [data-fact="conclusion"] { grid-area: 1 / 1 / span 2; margin-top: 0; }
+  [data-fact="caveat"] { grid-area: 1 / 2 / span 2; margin-top: 0; align-self: start; }
+  [data-fact="revenue"] { grid-area: 1 / 3; --share: 25cqi; margin-top: clamp(1.5rem, 22vh - 8.75rem, 4.5rem); padding-top: 0.5rem; text-align: right; }
+  [data-fact="profit"] { grid-area: 2 / 3; margin-top: 0.5rem; text-align: right; display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: baseline; > [data-note] { grid-column: 1 / -1; } }
+  [data-fact]:is([data-fact="revenue"], [data-fact="profit"]) [data-note] { justify-content: flex-end; }
+}
+
+/* The evidence panel. dock.ts picks a side, or the bottom sheet. It sits under the page header, never over it. */
+dialog.evidence {
+  position: fixed; z-index: 20; max-width: none; max-height: none; margin: 0; flex-direction: column; background: var(--color-sheet); color: var(--color-ink);
+  --safe-bottom: env(safe-area-inset-bottom, 0px); --away: translateY(100%); transform: var(--away); transition: transform var(--time-panel) var(--ease-file), display var(--time-panel) allow-discrete;
+}
+dialog.evidence[data-dock="sheet"] { inset: auto 0 var(--keyboard, 0px); width: 100%; height: var(--sheet-height); padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); border-top: 1.5px solid var(--color-evidence); box-shadow: 0 -10px 30px rgb(20 33 61 / 0.14); }
+/* Held sideways, a phone may have no room for both. The evidence then covers the page and repeats the claim. */
+dialog.evidence [data-whole], dialog.evidence[data-alone] [data-short] { display: none; }
+dialog.evidence[data-alone] [data-whole] { display: block; }
+/* The last line can always be scrolled clear of the strip a phone keeps at the bottom. */
+dialog.evidence > [data-scroll] { padding-bottom: var(--safe-bottom); }
+dialog.evidence:is([data-dock="right"], [data-dock="left"]) { top: var(--below-header); bottom: 0; width: var(--panel-width); height: auto; box-shadow: 0 0 30px rgb(20 33 61 / 0.12); }
+dialog.evidence[data-dock="right"] { --away: translateX(100%); right: 0; left: auto; border-left: 1.5px solid var(--color-evidence); }
+dialog.evidence[data-dock="left"] { --away: translateX(-100%); left: 0; right: auto; border-right: 1.5px solid var(--color-evidence); }
+dialog.evidence[open] { display: flex; transform: none; }
+@starting-style { dialog.evidence[open] { transform: var(--away); } }
+
+/* Drawing. Lines and shapes are drawn once, when first seen. Text, values and links are in view from the start and never fade. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Charts, in time order: the line between the points, then the columns from zero. */
+  [data-draw="waiting"] :is(.trend .recharts-line-curve, [data-column]) { visibility: hidden; }
+  [data-draw="drawing"] .trend .recharts-line-curve { animation: draw-across 900ms var(--ease-file) backwards; }
+  [data-draw="drawing"] [data-column] { animation: grow 420ms var(--ease-file) backwards; transform-box: fill-box; transform-origin: bottom; }
+  [data-draw="drawing"] [data-column="loss"] { transform-origin: top; }
+
+  /* The rule above a section. */
+  [data-rule="waiting"]::before { transform: scaleX(0); }
+  [data-rule="drawing"]::before { animation: rule 600ms var(--ease-file) backwards; transform-origin: left; }
+
+  /* A year of the timeline: the line runs down, and each entry settles beside it in turn. Dates stay put. */
+  [data-spine="waiting"] {
+    [data-line]::before { transform: scaleY(0); }
+    [data-marker-kind] { transform: scale(0.4); }
+    [data-claim-area] > div > :not(:first-child) { transform: translateX(-8px); }
+  }
+  [data-spine="drawing"] {
+    [data-line]::before { animation: grow 700ms var(--ease-file) backwards; transform-origin: top; }
+    [data-marker-kind] { animation: settle-marker 300ms var(--ease-file) calc(var(--i) * 80ms) backwards; }
+    [data-claim-area] > div > :not(:first-child) { animation: settle 300ms var(--ease-file) calc(var(--i) * 80ms) backwards; }
+  }
+
+  /* The opening, finished within 600ms: the line is drawn, the marks settle on it in filing order, then the two facts are joined to theirs. */
+  [data-opening] {
+    [data-baseline] { animation: rule 340ms var(--ease-file) backwards; transform-origin: left; }
+    [data-bar] { animation: settle-down 200ms var(--ease-file) calc(var(--i) / var(--count) * 240ms) backwards; }
+    [data-hang-line] { animation: draw-line 250ms var(--ease-file) 340ms backwards; }
+  }
+}
+@keyframes rule { from { transform: scaleX(0); } }
+@keyframes settle { from { transform: translateX(-8px); } }
+@keyframes settle-down { from { transform: translateY(-10px); } }
+@keyframes draw-line { from { stroke-dashoffset: var(--length); } }
+@keyframes settle-marker { from { transform: scale(0.4); } }
+@keyframes draw-across { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px); } }
+@keyframes grow { from { transform: scaleY(0); } }
+
+/* A finding opens to its own height. It is display: none when closed, so nothing in it can be reached. */
+[data-fold] { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--time-open) var(--ease-file), display var(--time-open) allow-discrete; }
+[data-fold][hidden] { grid-template-rows: 0fr; }
+/* Only when someone opens it. What is open on arrival is simply there, so the page never shifts by itself. */
+@starting-style { [data-moved] > li [data-fold]:not([hidden]) { grid-template-rows: 0fr; } }
 
 @layer base {
-  html { color-scheme: light; scroll-behavior: smooth; scroll-padding-top: 9.75rem; }
-  @media (width >= 64rem) { html { scroll-padding-top: 8rem; } }
+  :root { --time-open: 220ms; --time-panel: 360ms; }
+  /* The page holds still behind an open window. The padding replaces the scrollbar, so nothing jumps sideways. */
+  html:has(dialog[open]) { overflow: hidden; }
+  html:has(dialog[open]) body { padding-right: var(--scrollbar, 0px); }
+  /* Full-width colour still reaches the edge. */
+  html:has(dialog[open]) :is(#root > header, .board) { margin-right: calc(var(--scrollbar, 0px) * -1); padding-right: var(--scrollbar, 0px); }
+  [data-claim] { text-decoration: underline 1px transparent; text-underline-offset: 0.28em; transition: text-decoration-color 200ms; }
+  [data-traced] { text-decoration-color: color-mix(in srgb, var(--color-evidence) 45%, transparent); }
+  /* The height of the page header: two rows, then one where there is room. */
+  html {
+    --bar: 3.25rem; --links: 2.5rem; --header: calc(var(--bar) + var(--links) + 1px);
+    @media (pointer: coarse) { --links: 2.75rem; }
+    @media (width >= 80rem) { --bar: 3.5rem; --header: calc(var(--bar) + 1px); }
+    color-scheme: light; scroll-behavior: smooth; scroll-padding-top: calc(var(--header) + 1.5rem);
+  }
+  /* The offset is for content under the header. Typing in the header would otherwise scroll the page to "reveal" the search box. */
+  html:has(#search:focus) { scroll-padding-top: 0; }
+  /* The opening sets the serif in its display cut, drawn for large sizes. The sections below keep the text cut. */
+  html { font-optical-sizing: none; }
+  .board { font-optical-sizing: auto; }
+  /* A word with nowhere to break, such as a long ID or name, breaks instead of widening the page. */
+  body { overflow-wrap: break-word; }
   body { @apply bg-paper font-sans text-body text-ink antialiased; }
   button, summary { cursor: pointer; }
-  a, button { @apply transition-colors duration-150; }
+  a, button { @apply transition-colors; }
   :focus-visible { outline: 2px solid var(--color-evidence); outline-offset: 2px; }
+  /* Focus lands on the name when the company changes, so a screen reader starts there. It is not a control, so it has no ring. */
+  [data-landing]:focus-visible { outline: none; }
   ::selection { background: var(--color-evidence-wash); }
 
   @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,5 @@
 import type { CompanyReport, Filing, Metric, StoryPoint, TimelineEvent } from './types'
-import { changeBetween, trusted } from './derive'
+import { changeBetween, trusted, withProfit } from './derive'
 import { formatDate, formatInr, formatPct, joinList, plural } from './format'
 
 const inr = (m: Metric) => (m.ok ? formatInr(m.value) : 'not available')
@@ -46,7 +46,7 @@ export function summarise(r: Omit<CompanyReport, 'story' | 'summary'>): StoryPoi
   if (!first || !last || first === last) return null
   const c = changeBetween(first, last)
   if (!c.revenuePct.ok) return null
-  const usable = r.years.filter((y) => y.state === 'reported' && y.profit.ok)
+  const usable = withProfit(r.years)
   const losses = usable.filter((y) => y.profit.ok && y.profit.value < 0)
   const suspects = r.years.filter((y) => y.state === 'suspect')
   const serious = r.findings.filter(isSerious).length
@@ -90,7 +90,7 @@ export function tellStory(r: Omit<CompanyReport, 'story' | 'summary'>): StoryPoi
     })
   }
 
-  const profitYears = r.years.filter((y) => y.state === 'reported' && y.profit.ok)
+  const profitYears = withProfit(r.years)
   const losses = profitYears.filter((y) => y.profit.ok && y.profit.value < 0)
   if (profitYears.length) {
     const end = profitYears.at(-1)!
@@ -109,7 +109,7 @@ export function tellStory(r: Omit<CompanyReport, 'story' | 'summary'>): StoryPoi
     const allot = r.allotments.map(({ filing: f, perShare }) =>
       `A share allotment filed ${formatDate(f.filed.iso)} raised ${money(f)}${perShare.ok ? `, an average of ${formatInr(perShare.value)} a share` : ''}.`)
     const loans = r.loans.map((l) => l.registered
-      ? `A ${money(l.registered)} loan from ${l.lender} was registered in a filing dated ${formatDate(l.registered.filed.iso)}. ${l.summary}`
+      ? `A loan of ${money(l.registered)} from ${l.lender} was registered in a filing dated ${formatDate(l.registered.filed.iso)}. ${l.summary}`
       : `${l.lender}: ${l.summary}`)
     story.push({
       heading: 'Money raised and borrowed', text: [...allot, ...loans].join(' '),

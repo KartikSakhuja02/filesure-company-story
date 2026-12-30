@@ -2,7 +2,11 @@ import type { Filing } from './types'
 
 export const groupBy = <T>(items: T[], key: (item: T) => string): Map<string, T[]> => {
   const out = new Map<string, T[]>()
-  for (const item of items) out.set(key(item), [...(out.get(key(item)) ?? []), item])
+  for (const item of items) {
+    const k = key(item), group = out.get(k)
+    if (group) group.push(item)
+    else out.set(k, [item])
+  }
   return out
 }
 

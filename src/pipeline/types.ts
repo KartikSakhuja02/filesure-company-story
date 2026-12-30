@@ -69,6 +69,8 @@ export interface Finding {
   certainty: 'confirmed' | 'suspected'
   title: string
   detail: string
+  /** What it changes for someone relying on the figures, where that is not already plain. */
+  matters?: string
   notEstablished?: string
   treatment: string
   affects: 'calculations' | 'timeline' | 'both'

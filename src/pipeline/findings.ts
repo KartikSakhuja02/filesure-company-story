@@ -73,8 +73,9 @@ export function collectFindings({ filings, years, suspects, loans, unmatchedDepa
         affects: rows[0]!.kind === 'accounts' ? 'both' : 'timeline',
         title: `FY ${fy} ${rows[0]!.form.toLowerCase()} were revised`.replace('return were', 'return was'),
         detail: `${used.id}, filed ${formatDate(used.filed.iso)}, is marked "Revised". ${parts.join(' ')}`,
-        notEstablished: `The reason for the revision. ${used.id} also does not name the filing it replaces; the match is by form and year.`,
-        treatment: `${used.id} is used. ${joinList(ids(old))} stays visible as superseded.`, ...base([...old, used]),
+        matters: 'Anyone still working from the first version has different figures.',
+        notEstablished: `Why it was revised. ${used.id} does not name the filing it replaces, so the two are matched by form and year.`,
+        treatment: `${used.id} is used. ${joinList(ids(old))} ${ids(old).length > 1 ? 'stay' : 'stays'} visible, marked as superseded.`, ...base([...old, used]),
       })
     } else if (!used && rows.length > 1 && new Set(rows.map((f) => f.id)).size > 1) {
       out.push({
@@ -91,17 +92,19 @@ export function collectFindings({ filings, years, suspects, loans, unmatchedDepa
     if (hit && y.filing && y.hypothesis && y.revenue.ok) {
       const f = y.filing
       const value = y.revenue.value
+      // Always "N times as much" from the smaller side, because "N times below" has no exact meaning.
       const compare = hit.neighbours.map((n) => {
-        const other = n.revenue!.inr!
-        return `${Math.round(Math.max(value / other, other / value))}x ${value < other ? 'below' : 'above'} FY ${n.fy}`
+        const other = n.revenue!.inr!, times = Math.round(Math.max(value / other, other / value))
+        return value < other ? `FY ${n.fy} reports about ${times} times as much (${formatInr(other)})` : `it is about ${times} times the FY ${n.fy} figure (${formatInr(other)})`
       })
       out.push({
         key: `unit-${y.fy}`, rule: 'Unit looks wrong', severity: 'critical', certainty: 'suspected', affects: 'calculations',
         title: `FY ${y.fy} may be labelled with the wrong unit`,
-        detail: `${f.id} reports revenue of ${formatFiled(f.revenue!)}. Read as declared, that is ${joinList(compare)}. `
-          + `If the unit were ${y.hypothesis.unit}, revenue would be ${formatInr(y.hypothesis.revenue)}, in line with ${hit.neighbours.length > 1 ? 'both' : 'it'}.`,
-        notEstablished: `Which unit is right. The dataset cannot settle it.${hit.neighbours.length === 1 ? ' Only one neighbouring year was available to compare, so confidence is lower.' : ''}`,
-        treatment: 'The filed value is kept and flagged. It is left out of growth and headline figures. The other reading is shown only as unverified.',
+        detail: `${f.id} reports revenue of ${formatFiled(f.revenue!)}. By comparison, ${joinList(compare)}. `
+          + `If the unit were ${y.hypothesis.unit}, revenue would be ${formatInr(y.hypothesis.revenue)}, which is close in scale to ${hit.neighbours.length > 1 ? 'both years' : 'that year'}.`,
+        matters: 'Taken at face value, this one filing would show a sudden collapse or surge in revenue that may never have happened.',
+        notEstablished: `Which unit is right. These filings alone cannot settle it.${hit.neighbours.length === 1 ? ' Only one neighbouring year was available to compare, so confidence is lower.' : ''}`,
+        treatment: 'The value is shown exactly as filed, with a flag. It is left out of growth and headline figures.',
         filingIds: ids([f, ...hit.neighbours]), originals: [original(f), ...hit.neighbours.map(original)],
       })
     }
@@ -115,8 +118,9 @@ export function collectFindings({ filings, years, suspects, loans, unmatchedDepa
           + (during.length
             ? `This is a gap in reporting data, not a year without filings: ${joinList(during.map((f) => f.id))} ${during.length === 1 ? 'was' : 'were'} filed during it.`
             : 'No other filing in the dataset was made during it.'),
-        notEstablished: 'Whether the company failed to file. The dataset may be incomplete.',
-        treatment: 'Shown as a gap. It is not treated as zero or estimated, and growth across it is labelled with the years elapsed.',
+        matters: 'Revenue and profit for the year are unknown, so any growth measured across it covers more than one year.',
+        notEstablished: 'Whether the company failed to file. The accounts may simply be missing from this dataset.',
+        treatment: 'Shown as a gap, never as zero or an estimate. Growth across it states how many years it covers.',
         ...base(during),
       })
     }
@@ -125,21 +129,15 @@ export function collectFindings({ filings, years, suspects, loans, unmatchedDepa
   for (const loan of loans.filter((l) => l.state === 'out-of-sequence')) {
     const reg = loan.registered!
     const early = loan.repayments.find((f) => f.filed.iso! < reg.filed.iso!)!
-    const n = (f: Filing) => Number(/\d+$/.exec(f.id)?.[0] ?? NaN)
-    const ordered = live.filter((f) => f !== early && !Number.isNaN(n(f))).sort((a, b) => n(a) - n(b))
-    const before = ordered.filter((f) => n(f) < n(early)).at(-1)
-    const after = ordered.find((f) => n(f) > n(early))
-    const outOfPlace = before?.filed.iso && after?.filed.iso
-      && (early.filed.iso! < before.filed.iso || early.filed.iso! > after.filed.iso)
     out.push({
       key: `loan-order-${reg.id}`, rule: 'Filing dates out of sequence', severity: 'high', certainty: 'confirmed', affects: 'timeline',
       title: `Repayment filing predates loan registration filing by ${daysBetween(early.filed.iso!, reg.filed.iso!)} days`,
-      detail: `${early.id} (loan repaid) was filed ${formatDate(early.filed.iso)}; ${reg.id} (loan registered) was filed ${formatDate(reg.filed.iso)}. `
-        + `Both name ${loan.lender} and ${formatInr(reg.amount!.inr!)}.`
-        + (outOfPlace ? ` By ID, ${early.id} sits between ${before!.id} (filed ${formatDate(before!.filed.iso)}) and ${after!.id} (filed ${formatDate(after!.filed.iso)}), which suggests its date may be wrong.` : ''),
-      notEstablished: 'When the loan was taken or repaid, and whether both filings concern the same loan. The dataset gives filing dates only.',
-      treatment: 'Both stay at their filed dates with a warning. Nothing is re-dated and no loan duration is calculated.',
-      ...base([early, reg]), filingIds: ids([early, reg, ...(outOfPlace ? [before!, after!] : [])]),
+      detail: `${early.id}, which records a loan as repaid, was filed on ${formatDate(early.filed.iso)}. ${reg.id}, which registers a loan, was filed on ${formatDate(reg.filed.iso)}. `
+        + `Both name ${loan.lender} and ${formatInr(reg.amount!.inr!)}.`,
+      matters: 'A loan is normally registered before it is repaid, so these two filings do not tell a clear story about what was borrowed or is still owed.',
+      notEstablished: 'Whether both filings concern the same loan, whether either date is wrong, and when any money moved. The records give filing dates only.',
+      treatment: 'Both stay at their filed dates, with a warning. No date is changed and no loan period is worked out.',
+      ...base([early, reg]),
     })
   }
 
@@ -169,7 +167,7 @@ export function collectFindings({ filings, years, suspects, loans, unmatchedDepa
     }
     const bad = [['revenue', f.revenue], ['profit', f.profit], ['amount', f.amount]] as const
     const unread = bad.filter(([, m]) => m && m.inr === null).map(([name]) => name)
-    if (unread.length) problem('high', 'Amount unusable', `${f.id}: ${joinList(unread)} cannot be used`, 'The number or its unit is missing or not recognised.', 'Shown as unavailable. It is not treated as zero.', 'both')
+    if (unread.length) problem('high', 'Amount unusable', `${f.id}: ${joinList(unread)} cannot be used`, 'The number or its unit is missing, not recognised or too large.', 'Shown as unavailable. It is not treated as zero.', 'both')
   }
 
   for (const f of unmatchedDepartures) {

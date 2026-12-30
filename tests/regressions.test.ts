@@ -71,9 +71,18 @@ describe('source attribution', () => {
     const flagged = r.timeline.filter((e) => e.findingKeys.some((k) => k.startsWith('loan-order-'))).map((e) => e.filing.id)
     expect(flagged).toEqual(['S1190', 'S1102'])
   })
-  it('shows both growth years and the departure on the headline cards', () => {
+  it('shows both growth years beside the headline figures', () => {
     const cards = page(JSON.parse(readFileSync(DATA, 'utf8'))).split('<dl')[1]!.split('</dl>')[0]!
-    for (const id of ['S1204', 'S1266', 'S1001', 'S1130', 'S1131']) expect(cards).toContain(`Open filing ${id}`)
+    for (const id of ['S1204', 'S1266']) expect(cards).toContain(`Open filing ${id}`)
+  })
+  it('names every director, past and present, in People and capital with the filings behind each', () => {
+    const html = page(JSON.parse(readFileSync(DATA, 'utf8')))
+    const people = html.slice(html.indexOf('id="people"'), html.indexOf('id="register"'))
+    const row = (name: string) => people.split('<li').find((x) => x.includes(name))!
+    for (const [name, ...ids] of [['Meera Joshi', 'S1001'], ['Farah Khan', 'S1131'], ['Arvind Rao', 'S1001', 'S1130']] as const) {
+      expect([...row(name).matchAll(/Open filing (\w+)/g)].map((m) => m[1]), name).toEqual(ids)
+    }
+    expect(row('Arvind Rao')).toContain('Departure filed 2 Dec 2020')
   })
 })
 
@@ -118,7 +127,9 @@ describe('missing and zero values', () => {
     const out = text(page(company()))
     expect(out).toContain('No readable filing dates')
     expect(out).toContain('There are no filings in this dataset.')
-    expect(out).toMatch(/Directors, per these filings Not available/)
+    expect(out).toContain('Revenue Not available')
+    // Directors, shareholders, capital and loans each say so in People and capital.
+    expect(out.slice(out.lastIndexOf('People and capital')).match(/Nothing filed\./g)).toHaveLength(4)
     expect(out).not.toMatch(/date unreadable|“”|No serious inconsistencies/)
   })
   it('does not call zero a profit', () => {

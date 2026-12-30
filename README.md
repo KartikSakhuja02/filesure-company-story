@@ -1,19 +1,35 @@
 # Filing story: Tarangini Packaging Private Limited
 
-Turns the supplied `Filings/filings.json` into a readable story for CAs, lawyers and business owners. Every figure opens the filing it came from. The source file states that the company and its figures are made up, and the page says so too.
+A single-page app that turns the supplied `Filings/filings.json` into a readable account of a company, for CAs, lawyers and business owners. Each figure and statement links to the filings behind it, and anything the records leave in doubt is marked. The source file says the company and its figures are made up, and the page says so too.
+
+The page opens with that sample. **Upload JSON** in the header builds the same story for another company's file.
+
+![The opening and charts at 1440 px](design/screenshots/desktop-1440.png)
 
 ## Run it
 
+Needs Node 22.12 or later, 24 or 26. There are no environment variables, API keys or external services.
+
 ```
-npm install
-npm run dev      # start locally
-npm test         # needs Git, for the clean-clone check
-npm run build    # typecheck and production build
+npm ci
+npm run dev        # development server
+npm test           # all tests
+npm run typecheck  # types only
+npm run build      # types, then a production build in dist/
+npm run preview    # serve that build
 ```
+
+`npm test` needs Git. The browser tests also need an installed Chrome or Edge, and are reported as skipped without one. Set `BROWSER_PATH` if yours is somewhere unusual.
 
 ## How it works
 
-`analyseText()` in `src/pipeline` is a pure function: the same file always gives the same report. React only displays the result.
+```
+bundled filings.json ─┐
+                      ├─> validate -> normalise -> reconcile -> derive -> check -> narrate -> CompanyReport -> React
+uploaded file ────────┘
+```
+
+`src/pipeline` is a pure function: the same file always gives the same report. React only displays the result. The sample and an uploaded file both go through `analyseText()`, so there is one set of rules. The supplied file is bundled as it is and never changed.
 
 | Step | File | Job |
 |---|---|---|
@@ -24,28 +40,79 @@ npm run build    # typecheck and production build
 | Check | `findings.ts` | Inconsistencies, with original values and how each is handled |
 | Narrate | `story.ts` | Fixed sentence templates over derived facts |
 
-No filing ID or company name appears in the pipeline, and a test enforces that.
+A calculated figure carries the IDs of its source filings, or the reason it is unavailable. The rules contain no filing IDs or company names, and a test enforces that. There is no AI in the app.
 
-## Design
+The interface is in `src/ui`. `claims.ts` works out what each filing contributes to a statement, and `EvidencePanel.tsx` shows it beside that statement, with the original record.
 
-The page is laid out as an annotated file: every statement has its filings beside it. Each colour has one meaning, so a doubtful figure never looks like a loss. [design/README.md](design/README.md) has the colours, type and layout rules.
+## Using another company's file
 
-An earlier version followed two Google Stitch screens. Their generated code is not in this repository, because some of the "source records" typed into it differ from `filings.json`. The [decision log](docs/DECISIONS.md) lists what was changed.
+1. Choose **Upload JSON** in the header, then choose a file or drop one in. **Download sample JSON** in the same dialog gives the supplied file to work from.
+2. The whole page is rebuilt for the new company: title, opening, charts, findings, timeline, people, register, search and export. It is labelled "Uploaded data" with the file's name.
+3. **Restore sample company**, under the header or in the dialog, brings the sample back. So does refreshing the page.
 
-## What it does with the difficult records
+**Privacy.** The file is read and analysed in the browser. It is not sent anywhere or saved, and the page forgets it on refresh. The app has no server.
 
-- **FY 2023-24 (S1239):** the filed value is kept and flagged as a suspected unit error, and left out of growth. The crores reading is a hollow, unverified marker.
-- **FY 2020-21:** no accounts or annual return carry this label. It is shown as a gap in reporting data. S1129, S1130 and S1131 were filed during that year and stay on the timeline.
-- **Loan (S1102, S1190):** the repayment filing predates the registration filing by 204 days. Neither is re-dated.
-- **FY 2021-22:** the revised S1171 is used. S1166 stays visible as superseded.
-- **S1081:** two rows match once their dates are normalised, so it is counted once.
+**Format.** One object with a `company` name and a list of `filings`:
 
-All dates are filing dates. The records do not contain transaction dates.
+```json
+{
+  "company": "Example Private Limited",
+  "filings": [
+    { "id": "A1", "form": "Incorporation", "filed": "2019-04-02", "directors": ["First Person"], "capital_inr": 100000 },
+    { "id": "A2", "form": "Accounts", "filed": "2020-10-30", "financial_year": "2019-20", "unit": "lakhs", "revenue": 120.5, "profit": 8.2 }
+  ]
+}
+```
 
-## Limits
+| Form | Its fields, besides `id`, `form` and `filed` |
+|---|---|
+| Incorporation | `directors`, `capital_inr` |
+| Accounts | `financial_year`, `unit` (rupees, lakhs or crores), `revenue`, `profit` |
+| Annual return | `financial_year`, `shareholders` |
+| Share allotment | `shares`, `raised_inr` |
+| Loan registered, Loan repaid | `lender`, `amount_inr` |
+| Director joined, Director left | `name` |
 
-- The unit check uses two judgement-based thresholds: 20x away from neighbouring years, and within 3x under another unit.
-- Templates read more plainly than free writing. That is deliberate: they cannot invent a cause.
-- The dataset is bundled at build time. There is no upload screen or server.
+Dates are `YYYY-MM-DD` or `DD/MM/YYYY`. Any mix of forms will do, and the list may be empty. `"note": "Revised"` marks accounts that replace earlier ones. A `note` beside `company` is optional.
 
-Further detail: [investigation](docs/INVESTIGATION.md) and [decision log](docs/DECISIONS.md).
+**What is checked.** There are two levels:
+
+- *The file cannot be used:* not valid JSON, no company name, no list of filings, or over a limit. The dialog says why, and the company on the page stays.
+- *Some rows have problems:* a missing figure, unknown form, unreadable date or unrecognised unit. The story is built from the rest. Those rows are listed with the reason, and nothing is filled in.
+
+**Limits.** 1 MB, 500 filings, and accounts spanning up to 60 financial years. The size is checked before the file is read. The other two keep the page responsive, and catch a mistyped year that would add decades of empty ones.
+
+The code is in `src/upload.ts` (reading and limits), `src/ui/UploadDialog.tsx` (the dialog) and `src/App.tsx` (which company is shown). Changing company gives the report a new React `key`, so no search, filter, year or open panel is left from the last one.
+
+## How difficult records are handled
+
+The examples are from the sample. The rules apply to any file.
+
+| In the file | Treatment |
+|---|---|
+| **Duplicate:** S1081 is in two rows, with its date written two ways | Counted once, because the rows match when the dates are normalised. Both rows stay visible |
+| **Revision:** FY 2021-22 has S1166 and a later S1171 marked "Revised" | S1171 is used. S1166 stays visible as superseded. A later date alone would be a conflict, not a revision |
+| **Missing year:** no accounts or annual return is labelled FY 2020-21 | Shown as a gap, never as zero or an estimate. Growth across it states how many years it covers |
+| **Units:** accounts use rupees, lakhs and crores | Converted once to whole rupees. The filed value and unit are kept |
+| **Doubtful unit:** S1239 (FY 2023-24) declares ₹8.91 lakh, between years of ₹6.38 crore and ₹11.25 crore | Shown as filed, flagged, and left out of growth. The crores reading is shown only as unverified |
+| **Loan order:** a repayment (S1190) was filed 204 days before the registration (S1102) | Both stay at their filed dates. The records do not say whether they concern the same loan |
+
+**Why doubtful values are kept.** The file can show that a value is unlikely, but not what the right one is. Correcting it would present a guess as a filed fact, and removing it would hide the problem. So it stays visible, with its source, and out of the calculations that depend on it.
+
+**Financial years and filing dates.** A financial year runs from April to March and is what a set of accounts covers. A filing date is when the document was filed, usually in a later year: the FY 2019-20 accounts were filed in January 2021. Figures are grouped by financial year, and the timeline by filing date. The records never say when an event or transaction took place, so the app does not either.
+
+## Assumptions and limits
+
+- A unit is flagged when a year is at least 20 times away from its neighbours and another unit brings it within 3 times. Both thresholds are judgement calls.
+- "Profit" is shown as filed. The records do not say whether it is before or after tax.
+- FY 2016-17 may be a part-year, so growth is not measured from it.
+- Directors, shareholders and loans are as recorded in these filings, not confirmed as current.
+- One company is shown at a time. Only this JSON format is read.
+- A record near the 500-filing limit takes about 2 seconds to appear on a desktop, and could take 10 on a slow phone.
+- The JavaScript is one bundle of about 262 kB gzipped.
+
+## Further reading
+
+- [Investigation](docs/INVESTIGATION.md): what is in the dataset, and what it does and does not prove
+- [Decision log](docs/DECISIONS.md): corrections, choices and their costs
+- [Design](design/README.md): colours, type, layout and more screenshots
