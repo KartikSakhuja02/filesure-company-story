@@ -29,13 +29,11 @@
   --breakpoint-margin: 75rem;      /* wide enough for the evidence margin */
   --radius-xs: 2px; --radius-sm: 4px;
   --font-sans: "Inter Variable", sans-serif;
+  --font-mark: "Source Serif 4 Variable", "Serif stand-in", Georgia, serif;
   --font-serif: "Source Serif 4 Variable", "Serif stand-in", Georgia, serif;
   --font-mono: "Spline Sans Mono", monospace;
 
-  --text-conclusion: clamp(20px, 9px + 2cqi, 34px); --text-conclusion--line-height: 1.25; --text-conclusion--letter-spacing: -0.01em;
-  --text-doubtful: clamp(28px, 19px + 1.6cqi, 40px); --text-doubtful--line-height: 1.15; --text-doubtful--letter-spacing: -0.02em;
-  --text-section: 26px; --text-section--line-height: 32px; --text-section--letter-spacing: -0.015em; --text-section--font-weight: 600;
-  --text-section-lg: 32px; --text-section-lg--line-height: 38px; --text-section-lg--letter-spacing: -0.02em; --text-section-lg--font-weight: 600;
+  --text-brief: clamp(18px, 1rem + 0.45vw, 23px); --text-brief--line-height: 1.42; --text-brief--letter-spacing: -0.005em;
   --text-item: 20px; --text-item--line-height: 27px; --text-item--letter-spacing: -0.01em; --text-item--font-weight: 600;
   --text-second: 24px; --text-second--line-height: 30px; --text-second--letter-spacing: -0.02em; --text-second--font-weight: 600;
   --text-body: 16px; --text-body--line-height: 26px;
@@ -85,41 +83,69 @@
   --color-doubt: #f2b25c; --color-loss: #ffb3a7; --color-paper: #0c3a35; --color-wash: #164a44; --color-line: #4d756d; --color-control: #8fb5ad;
   background: #0c3a35; color: var(--color-ink);
 }
+/* Inside the report everything is Inter. The serif is kept for the wordmark, the first page and the story. */
+[data-report], dialog.evidence { --font-serif: var(--font-sans); --text-item--font-weight: 560; --text-second--font-weight: 560; }
+[data-wordmark] { font-family: var(--font-mark); font-weight: 600; }
+[data-menu] {
+  position: absolute; top: calc(100% + 1px); right: var(--gutter); width: min(20rem, 100% - 2 * var(--gutter)); max-height: calc(100dvh - var(--bar) - 1rem); overflow-y: auto; padding: 0.75rem;
+  background: var(--color-sheet); border: 1px solid var(--color-line); border-radius: 4px; box-shadow: 0 12px 32px rgb(20 33 61 / 0.16);
+  nav, [data-menu-foot] { margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--color-line); }
+}
+
 [data-cover] {
-  container-type: inline-size; display: flex; flex-direction: column; padding-block: 0.625rem 1.25rem;
-  h1 {
-    /* On one line where that is still large, otherwise on two, otherwise on three or more. The widths, in ems, come from names.ts. */
-    --on-one: calc(100cqi / var(--one)); --on-two: calc(96cqi / var(--two)); --on-three: calc(100cqi / var(--three));
-    font: 420 max(clamp(0px, (var(--on-one) - 4.5rem) * 1000, min(var(--on-one), 6.5rem)), clamp(0px, (var(--on-two) - 2.375rem) * 1000, min(var(--on-two), 4.75rem, max(2.5rem, 14vh))), min(var(--on-three), 2.375rem), 1.75rem) / 1.02 var(--font-serif);
-    letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: anywhere; margin: 0.75rem 0 0 -0.03em;
+  display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 1rem 1.25rem;
+  h1 { margin-top: 0.25rem; font: 560 clamp(1.5rem, 1.15rem + 1.5vw, 2.25rem) / 1.2 var(--font-sans); letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: anywhere; }
+  > [data-line-drawn] { height: 1px; margin-block: 1rem 0.875rem; background: var(--color-line); }
+  > [data-fact="conclusion"] { margin-top: 0.75rem; font-size: 1rem; line-height: 1.5rem; text-wrap: pretty; &[data-alone] { margin-top: 0; } }
+}
+[data-origin] { display: flex; flex-wrap: wrap; align-items: baseline; font-size: 0.875rem; line-height: 1.375rem; color: var(--color-muted); > span + span::before { content: "·"; margin-inline: 0.5rem; } > button { margin-left: 1rem; } }
+/* A line of text high, with nothing else to tap above or below it, so its area reaches a full fingertip. */
+@media (pointer: coarse) { [data-origin] > button::after { inset-block: -11px; } }
+[data-metrics] {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.25rem; font-variant-numeric: tabular-nums;
+  dt { font-size: 0.875rem; line-height: 1.25rem; color: var(--color-muted); }
+  [data-figure] { font-size: 1.875rem; line-height: 1.25; font-weight: 560; letter-spacing: -0.03em; white-space: nowrap; small { font-size: 0.6em; letter-spacing: -0.01em; } &[data-none] { font-size: 1.125rem; line-height: 2.25rem; letter-spacing: 0; } }
+}
+[data-watch] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1rem; }
+[data-fact="caveat"] { padding-block: 0.875rem 0.5rem; border-bottom: 1px solid var(--color-line); font-size: 0.9375rem; line-height: 1.375rem; strong { font-weight: 600; color: var(--color-doubt); } }
+[data-tabs] {
+  display: flex; gap: 1.25rem; padding-top: 0.25rem;
+  button { min-height: 2.75rem; padding-inline: 1px; font-weight: 500; color: var(--color-muted); border-bottom: 2px solid transparent; &:hover { color: var(--color-ink); } &[aria-selected="true"] { color: var(--color-evidence); border-color: currentColor; } }
+}
+[data-onward] { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1.5rem; margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--color-line); }
+[data-explore] { margin-top: 3rem; }
+[data-history] {
+  [data-filings] { display: inline-block; min-height: 0; @media (pointer: coarse) { line-height: 2rem; } }
+  > ol { margin-top: 0.75rem; border-top: 1px solid var(--color-ink); }
+  li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: baseline; padding-block: 0.375rem; border-bottom: 1px solid var(--color-line); }
+}
+/* The parts of the full report, as one list to choose from. */
+[data-parts] {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0.75rem; border: solid var(--color-line); border-width: 1px 0 0 1px;
+  button { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; height: 100%; min-height: 4rem; padding: 0.625rem 0.75rem; text-align: left; border: solid var(--color-line); border-width: 0 1px 1px 0; &:hover { background: var(--color-wash); } &:focus-visible { outline-offset: -2px; } &[aria-expanded="true"] { background: var(--color-sheet); box-shadow: inset 0 3px 0 var(--color-evidence); } }
+  strong { display: block; font-size: 0.9375rem; line-height: 1.375rem; font-weight: 600; }
+  small { display: block; font-size: 0.8125rem; line-height: 1.125rem; color: var(--color-muted); }
+}
+[data-panel] { margin-top: 1.75rem; }
+@media (width >= 40rem) {
+  [data-parts] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  [data-metrics] { column-gap: 2rem; [data-figure] { font-size: clamp(2.25rem, 1.2rem + 2.2vw, 3rem); } }
+  [data-cover] { padding-block: 1.5rem 1.75rem; > [data-fact="conclusion"] { font-size: 1.125rem; line-height: 1.625rem; } }
+  [data-fact="caveat"] { display: flex; align-items: center; justify-content: space-between; column-gap: 2rem; padding-block: 0.75rem; > a { flex-shrink: 0; } }
+}
+@media (width >= 64rem) {
+  [data-parts] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  [data-cover] {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); column-gap: 3rem; align-items: center; padding-block: 1.75rem 2.25rem;
+    > [data-identity] { grid-area: 1 / 1; } > [data-watch] { grid-area: 1 / 2; justify-content: flex-end; margin-top: 0; text-align: right; }
+    > [data-line-drawn] { grid-area: 2 / 1 / auto / -1; margin-block: 1.5rem 1.375rem; } > [data-metrics] { grid-area: 3 / 1; }
+    > [data-fact="conclusion"] { grid-area: 3 / 2; margin-top: 0; font-size: 1.1875rem; line-height: 1.75rem; &[data-alone] { grid-column: 1 / -1; } }
+  }
+  [data-history] {
+    > ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 2rem; }
+    li { display: block; border-bottom: 0; padding-top: 0.75rem; > span { display: block; } }
   }
 }
-[data-facts] { display: flex; flex-direction: column; margin-top: 0.75rem; }
-/* Its facts are placed on the same grid as the rest. */
-[data-headline] { display: contents; }
-[data-fact] {
-  dt { font-size: 0.875rem; line-height: 1.25rem; }
-  [data-note] { display: flex; flex-wrap: wrap; margin-top: 0.25rem; align-items: center; column-gap: 0.75rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--color-muted); }
-  [data-second] { font: 500 1.5rem / 1.25 var(--font-serif); letter-spacing: -0.015em; }
-  [data-figure] {
-    font: 450 min(9.25rem, calc(var(--share, 62cqi) / (var(--digits) * 0.42))) / 1.15 var(--font-serif); margin-top: -0.08em; letter-spacing: -0.04em; white-space: nowrap;
-    + [data-note] { margin-top: 0; }
-    small { font-size: max(0.31em, 1.375rem); letter-spacing: -0.01em; }
-  }
-}
-/* Lines a filing ID up with the text above it, past its own padding. */
-[data-fact] .sources { margin-inline: -6px; }
-[data-fact="revenue"] { margin-top: 0.875rem; }
-[data-fact="profit"] { margin-top: 0.125rem; }
-[data-fact="caveat"] {
-  margin-top: 0.5rem; padding-top: 0.375rem; border-top: 2px solid var(--color-doubt);
-  h2 { font-size: 1rem; line-height: 1.5rem; font-weight: 600; color: var(--color-doubt); }
-}
-/* On a phone each amount shares a line with its name, so the main facts fit on the first screen. */
-@media (width < 40rem) {
-  [data-fact="profit"], [data-fact="caveat"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; align-items: baseline; > * { grid-column: 1 / -1; } > :is(dt, h2) { grid-column: 1; } > :is([data-second], [data-value]) { grid-area: 1 / 2; } }
-}
-[data-record] { margin-top: 0.625rem; padding-top: 0.625rem; border-top: 1px solid var(--color-line); }
 
 /* Worked out once for the whole strip, not again for every mark. With hundreds of filings that is most of the cost of drawing it. */
 @property --slot { syntax: "<length>"; inherits: true; initial-value: 0px; }
@@ -129,6 +155,8 @@
 @property --id { syntax: "<length>"; inherits: true; initial-value: 0px; }
 
 /* The filing strip. Every filing has the same width, and never less than a fingertip can hit. */
+/* The strip measures its marks against the room it has. */
+[data-record] { container-type: inline-size; }
 [data-strip] {
   --least: 3.5rem; --need: max(var(--least), min(var(--chars), 16) * 0.5rem + 0.625rem); --slot: var(--need); --tall: 3rem; --id: calc(0.875rem + var(--id-lines) * 1.125rem); --year: 1.625rem; --tier: 3.5rem;
   /* Words side by side need this much. With less, the second of two is raised above the first. */
@@ -193,31 +221,7 @@
 [data-more="after"] { left: 100%; background: linear-gradient(to right, var(--color-evidence), transparent); }
 .board .button:disabled { border-color: var(--color-line); color: var(--color-control); cursor: default; background: none; }
 
-/* The two facts that hang from their filings. They step back while evidence is open, so only its own line is followed. */
-[data-hang-line] { fill: none; stroke: var(--color-evidence); stroke-width: 2; stroke-dasharray: var(--length); transition: opacity 120ms; }
-[data-hang-line="doubt"] { stroke: var(--color-doubt); }
-html:has(dialog.evidence[open]) [data-hang-line] { opacity: 0.25; }
-
-/* Tablets, and phones held sideways. */
-@media (40rem <= width < 64rem) {
-  [data-facts] { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); column-gap: 2.5rem; }
-  [data-fact="revenue"] { --share: 33cqi; }
-  [data-fact="caveat"] { grid-area: 2 / 2 / span 2; margin-top: 1.25rem; align-self: start; }
-  [data-fact="conclusion"] { grid-column: 1 / -1; }
-  [data-fact="profit"] { margin-top: 0.5rem; }
-  [data-strip] { --tall: 4rem; }
-}
-@media (width >= 64rem) {
-  [data-cover] { padding-block: 1.25rem 2.5rem; h1 { margin-top: clamp(0.75rem, 6vh - 2rem, 2rem); } }
-  [data-record] { order: 1; margin-top: clamp(0.5rem, 2vh, 1.5rem); padding-top: 0; border-top: 0; }
-  [data-facts] { order: 2; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 1.3fr); grid-template-rows: auto 1fr; column-gap: 3.5rem; margin-top: clamp(1.75rem, 4vh, 2.5rem); }
-  [data-fact] { margin-top: 0; }
-  [data-fact="conclusion"] { grid-area: 1 / 1 / span 2; margin-top: 0; }
-  [data-fact="caveat"] { grid-area: 1 / 2 / span 2; margin-top: 0; align-self: start; }
-  [data-fact="revenue"] { grid-area: 1 / 3; --share: 25cqi; margin-top: clamp(1.5rem, 22vh - 8.75rem, 4.5rem); padding-top: 0.5rem; text-align: right; }
-  [data-fact="profit"] { grid-area: 2 / 3; margin-top: 0.5rem; text-align: right; display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: baseline; > [data-note] { grid-column: 1 / -1; } }
-  [data-fact]:is([data-fact="revenue"], [data-fact="profit"]) [data-note] { justify-content: flex-end; }
-}
+@media (40rem <= width < 64rem) { [data-strip] { --tall: 4rem; } }
 
 /* Landing page */
 [data-start-grid] { display: grid; gap: 1.5rem; margin-top: clamp(1rem, 4vh, 3rem); }
@@ -294,17 +298,11 @@ html:has([data-film]) :is(dialog.evidence, svg[data-trail]) { z-index: 60; }
   [data-start-line] > [data-thread] { animation: rule 700ms var(--ease-file) backwards; }
   [data-start-marks] > i { animation: grow 320ms var(--ease-file) calc(630ms - var(--i) * 45ms) backwards; transform-origin: bottom; }
 
-  /* The opening, finished within 600ms: the line is drawn, the marks settle on it in filing order, then the two facts are joined to theirs. */
-  [data-opening] {
-    [data-baseline] { animation: rule 340ms var(--ease-file) backwards; transform-origin: left; }
-    [data-bar] { animation: settle-down 200ms var(--ease-file) calc(var(--i) / var(--count) * 240ms) backwards; }
-    [data-hang-line] { animation: draw-line 250ms var(--ease-file) 340ms backwards; }
-  }
+  /* The summary: one line is drawn above the figures. */
+  [data-opening] [data-line-drawn] { animation: rule 500ms var(--ease-file) backwards; transform-origin: left; }
 }
 @keyframes rule { from { transform: scaleX(0); } }
 @keyframes settle { from { transform: translateX(-8px); } }
-@keyframes settle-down { from { transform: translateY(-10px); } }
-@keyframes draw-line { from { stroke-dashoffset: var(--length); } }
 @keyframes settle-marker { from { transform: scale(0.4); } }
 @keyframes draw-across { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px); } }
 @keyframes grow { from { transform: scaleY(0); } }
@@ -324,11 +322,10 @@ html:has([data-film]) :is(dialog.evidence, svg[data-trail]) { z-index: 60; }
   html:has(dialog[open], [data-film]) :is(header.sticky, main .board) { margin-right: calc(var(--scrollbar, 0px) * -1); padding-right: var(--scrollbar, 0px); }
   [data-claim] { text-decoration: underline 1px transparent; text-underline-offset: 0.28em; transition: text-decoration-color 200ms; }
   [data-traced] { text-decoration-color: color-mix(in srgb, var(--color-evidence) 45%, transparent); }
-  /* The height of the page header: two rows, then one where there is room. */
+  /* The height of the page header: one row. */
   html {
-    --bar: 3.25rem; --links: 2.5rem; --header: calc(var(--bar) + var(--links) + 1px);
-    @media (pointer: coarse) { --links: 2.75rem; }
-    @media (width >= 80rem) { --bar: 3.5rem; --header: calc(var(--bar) + 1px); }
+    --bar: 3.25rem; --header: calc(var(--bar) + 1px);
+    @media (width >= 64rem) { --bar: 4rem; }
     color-scheme: light; scroll-behavior: smooth; scroll-padding-top: calc(var(--header) + 1.5rem);
   }
   /* The offset is for content under the header. Typing in the header would otherwise scroll the page to "reveal" the search box. */

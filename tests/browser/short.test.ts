@@ -14,7 +14,7 @@ const view = `(() => {
 type View = { top: number; bottom: number; header: number; sheet: number; end: number; page: number }
 /** The claims most likely to be covered. */
 const claims = {
-  'the opening paragraph': `document.querySelector('[data-opening], main section').querySelector('button[aria-label^="Open filing"]')`,
+  'the opening paragraph': `document.querySelector('[data-cover] [data-filings]')`,
   'the longest story point': `[...document.querySelectorAll('#story [data-claim-area]')].sort((a, b) => b.querySelector('[data-claim]').offsetHeight - a.querySelector('[data-claim]').offsetHeight)[0].querySelector('button[aria-label^="Open filing"]')`,
   'the point with most filings': `[...document.querySelectorAll('[data-claim-area]')].map((a) => [...a.querySelectorAll('button[aria-label^="Open filing"]')]).sort((a, b) => b.length - a.length)[0].at(-1)`,
   'People and capital': `[...document.querySelectorAll('#people button[aria-label^="Open filing"]')].at(-1)`,
@@ -38,12 +38,14 @@ describe.skipIf(!browserPath)('evidence on short phones', () => {
   }, 90_000)
 
   // Held sideways there is not always room for both. The panel then repeats the claim in full, which checkReferences looks for.
-  it.concurrent.each([[740, 360], [667, 375], [844, 390]] as const)('keeps every claim readable on a phone held sideways, %i by %i', async (width, height) => {
+  it.concurrent.each([[740, 360], [667, 375], [844, 390], [568, 320]] as const)('keeps every claim readable on a phone held sideways, %i by %i', async (width, height) => {
     const page = await site.open(width, height)
     const result = await page.run<{ references: number; docks: Record<string, number>; problems: string[] }>(checkReferences('main'))
     expect(result.problems).toEqual([])
     expect(result.references).toBeGreaterThan(100)
-    expect(result.docks.alone).toBeGreaterThan(0)
+    // Only the shortest has no room for both. The others show the claim beside its evidence, never covering it without need.
+    if (height === 320) expect(result.docks.alone).toBeGreaterThan(0)
+    else expect(result.docks.alone).toBeUndefined()
     expect(page.problems).toEqual([])
   }, 90_000)
 
@@ -95,18 +97,26 @@ describe.skipIf(!browserPath)('evidence on short phones', () => {
     const before = await run<View>(view)
     expect(before.end).toBe(height)
 
-    await run(`document.querySelector('header button[aria-controls="search-form"]').click()`)
+    // Search is in the report menu, which opens over the evidence.
+    await run(`document.querySelector('header button[aria-controls="report-menu"]').click()`)
+    const field = await run<{ x: number; y: number }>(middle(`document.getElementById('search')`))
+    await page.tap(field.x, field.y)
     expect(await run(`document.activeElement.id`)).toBe('search')
     await keyboard(260)
     const typing = await run<View>(view)
     expect(typing.end).toBe(height - 260)
     expect(typing.sheet).toBeGreaterThanOrEqual(typing.header)
     expect(typing.page).toBe(before.page)
+    // What is being typed in is on top and above the keyboard. Escape puts the menu away and leaves the evidence.
+    const typed = await run<{ x: number; y: number }>(middle(`document.getElementById('search')`))
+    expect(await run(`document.elementFromPoint(${typed.x}, ${typed.y}).id`)).toBe('search')
+    expect(typed.y + 22).toBeLessThanOrEqual(height - 260)
+    await page.press('Escape')
+    expect(await run(`[document.querySelector('#report-menu')?.checkVisibility() ?? false, ${panel}.open]`)).toEqual([false, true])
     const x = await run<{ x: number; y: number }>(middle(close))
     expect(await run(`${close}.contains(document.elementFromPoint(${x.x}, ${x.y}))`)).toBe(true)
     expect(x.y + 22).toBeLessThanOrEqual(height - 260)
 
-    await run(`document.getElementById('search').blur()`)
     await keyboard(0)
     expect(await run<View>(view)).toEqual(before)
     expect(page.problems).toEqual([])

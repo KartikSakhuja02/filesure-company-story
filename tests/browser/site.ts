@@ -53,12 +53,19 @@ export function useSite(input?: unknown) {
   }
 }
 
+/** Opens the report menu with its own button, as a reader would. Search, the sections, export and starting over are in it. */
+export async function openMenu({ run, click }: Pick<Page, 'run' | 'click'>) {
+  const shown = `document.querySelector('#report-menu').checkVisibility()`
+  if (!await run(shown)) await click(`document.querySelector('header button[aria-controls="report-menu"]')`)
+  await until('the report menu', () => run(shown))
+}
+
 /** Runs in the page: opens everything the report keeps folded, for tests about what is inside. */
 export const openAll = `(async () => {
   const settle = () => new Promise((r) => setTimeout(r, 40))
-  ;[...document.querySelectorAll('button')].find((b) => /less serious/.test(b.textContent))?.click()
+  document.querySelector('[data-show-all][aria-pressed=false]')?.click()
   await settle()
-  for (const b of document.querySelectorAll('main button[data-folds][aria-expanded=false], main h3 button[aria-expanded=false]')) b.click()
+  for (const b of document.querySelectorAll('main h3 button[aria-expanded=false]')) b.click()
   await settle()
 })()`
 
@@ -67,9 +74,9 @@ export const checkReferences = (within: string) => `(async () => {
   const settle = () => new Promise((r) => setTimeout(r, 8))
   // Closing is announced by an event, which can come late on a busy computer. What never happens is still reported.
   const reached = async (check) => { for (let i = 0; i < 200 && !check(); i++) await settle() }
-  ;[...document.querySelectorAll('button')].find((b) => /less serious/.test(b.textContent))?.click()
+  document.querySelector('[data-show-all][aria-pressed=false]')?.click()
   await settle()
-  for (const b of document.querySelectorAll('main button[data-folds][aria-expanded=false], main h3 button[aria-expanded=false]')) b.click()
+  for (const b of document.querySelectorAll('main h3 button[aria-expanded=false]')) b.click()
   await settle()
   const header = document.querySelector('header'), main = document.querySelector('main'), panel = document.querySelector('dialog.evidence')
   const text = (cells) => cells.flatMap((e) => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()] }).filter((r) => r.width > 1)
@@ -78,7 +85,7 @@ export const checkReferences = (within: string) => `(async () => {
   const words = (s) => s.replace(/\\s+/g, '')
   for (const b of references) {
     const id = b.dataset.filings?.split(' ')[0] ?? b.querySelector('.font-mono, [data-id]').textContent
-    const say = (m) => problems.push((b.closest('section').id || 'opening') + ' ' + id + ': ' + m)
+    const say = (m) => problems.push((b.closest('section[id]')?.id || 'opening') + ' ' + id + ': ' + m)
     const table = b.closest('[role=region]')
     b.scrollIntoView({ block: 'center', inline: table ? 'center' : 'nearest' })
     await settle()
@@ -135,7 +142,7 @@ export const checkReferences = (within: string) => `(async () => {
       if (Math.abs(off) > 2) say('line misses the panel by ' + Math.round(off))
       // It never runs through other text, where it could look like a figure struck out.
       const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT), texts = [], range = document.createRange()
-      while (walker.nextNode()) { const n = walker.currentNode; if (!n.textContent.trim() || claim.some((e) => e.contains(n))) continue; range.selectNodeContents(n); for (const r of range.getClientRects()) if (r.width > 1 && r.bottom > top && r.top < innerHeight) texts.push([r, n.textContent]) }
+      while (walker.nextNode()) { const n = walker.currentNode; if (!n.textContent.trim() || claim.some((e) => e.contains(n)) || !n.parentElement.checkVisibility({ visibilityProperty: true }) || n.parentElement.closest('.sr-only')) continue; range.selectNodeContents(n); for (const r of range.getClientRects()) if (r.width > 1 && r.bottom > top && r.top < innerHeight) texts.push([r, n.textContent]) }
       for (let at = 0; at < length; at += 3) {
         const q = line.getPointAtLength(at)
         if (q.y <= top || (q.x > p.left - 2 && q.x < p.right + 2 && q.y > p.top)) continue

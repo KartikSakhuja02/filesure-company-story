@@ -42,20 +42,6 @@ export function lossSentence(r: CompanyReport): string | null {
   return `The company reported ${losses === 1 ? 'a loss' : 'losses'} in ${word(losses)} of the ${word(usable.length)} years with usable accounts.`
 }
 
-/** One thing to take from the charts that the opening has not said: where the last loss was, or the best year. Rests on usable profits alone. */
-export function profitTakeaway(r: CompanyReport): { text: string; claim: Claim } | null {
-  const usable = withProfit(r.years).flatMap((y) => (y.profit.ok ? [{ fy: y.fy, value: y.profit.value, sources: y.profit.sources }] : []))
-  const last = usable.at(-1)
-  if (!last || usable.length < 2) return null
-  const say = (text: string) => ({ text, claim: { label: 'Profit and loss', text, supports: usable.map((y) => ({ id: y.sources[0]!, role: `Shows ${y.value === 0 ? 'neither a profit nor a loss' : `a ${y.value < 0 ? 'loss' : 'profit'} of ${formatInr(Math.abs(y.value))}`} in FY ${y.fy}.` })) } })
-  const lastLoss = usable.findLast((y) => y.value < 0)
-  const worst = usable.reduce((a, b) => (b.value < a.value ? b : a)), best = usable.reduce((a, b) => (b.value > a.value ? b : a))
-  if (!lastLoss) return say(best.value === 0 ? 'No usable year shows a profit or a loss.' : `The highest reported profit is ${formatInr(best.value)}, in FY ${best.fy}.`)
-  if (lastLoss !== last) return say(`The last reported loss was ${formatInr(-lastLoss.value)}, in FY ${lastLoss.fy}. No usable year since shows one.`)
-  if (usable.every((y) => y.value < 0)) return say(`The largest loss is ${formatInr(-worst.value)}, in FY ${worst.fy}.`)
-  return say(`The latest usable year, FY ${last.fy}, shows a loss of ${formatInr(-last.value)}.`)
-}
-
 export interface Conclusion { lead: string; rest: string | null; claim: Claim }
 
 /** The short conclusion in the opening. "What the filings say" has the detail. Its evidence is the summary's, with each filing's own part. */

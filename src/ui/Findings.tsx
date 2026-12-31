@@ -20,7 +20,7 @@ export function Findings({ report }: { report: CompanyReport }) {
   const { findings } = report
   const [moved, setMoved] = useState(false)
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
-  const [all, setAll] = useState(false)
+  const [all, setAll] = useState(true)
   const shown = all ? findings : findings.filter(isSerious)
   const serious = findings.filter(isSerious).length, rest = findings.length - serious
   const count = !serious || !rest ? plural(findings.length, 'point') : `${plural(findings.length, 'point')}: ${serious} serious, listed first, and ${rest} less serious`

@@ -46,4 +46,4 @@ export function spoken(text: string): string {
 }
 
 /** Roughly how long a line takes to say, in seconds. Only the progress bar relies on it. The voice sets the real pace. */
-export const secondsToSay = (text: string) => spoken(text).split(/[\s-]+/).length / 2.6 + 0.35
+export const secondsToSay = (text: string) => spoken(text).split(/[\s-]+/).length / 2.5 + 0.35

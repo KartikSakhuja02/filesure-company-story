@@ -1,6 +1,6 @@
 # FileSure · Claude Code conversations
 
-32 user prompts and 212 Claude Code messages, including progress updates, from 4 overlapping project logs. Times are in India Standard Time. Shared history appears once. Both interruptions are marked.
+37 user prompts and 258 Claude Code messages, including progress updates, from 4 overlapping project logs. Times are in India Standard Time. Shared history appears once. All three interruptions are marked.
 
 This transcript contains the original dialogue text. It excludes background tool logs, internal context and attachments.
 
@@ -5885,3 +5885,1108 @@ No test was removed or skipped. One voice test changed because a voice that neve
 
 ## 11. Deployment readiness
 I consider it ready to deploy once you've verified it. The main remaining risk is Safari on an iPhone, which has stricter sound rules. Play the narrated sample there once before sharing the link; if the sound is blocked, the story should continue with captions.
+
+---
+
+## User prompt 33 · 31 Dec 2026, 11:44 IST
+
+We have received genuine usability feedback from someone who
+used our deployed FileSure application for the first time.
+
+After uploading a JSON file, they felt overwhelmed by the
+amount of information presented on the dashboard.
+
+This is a significant usability problem, especially considering
+the original FileSure assignment.
+
+We are going to perform one final, focused redesign of the
+post-upload experience and improve the narration.
+
+Read the existing implementation and understand it fully
+before making changes.
+
+Work on the existing project. Do not start over.
+
+==================================================
+1. UNDERSTAND THE ACTUAL USER
+==================================================
+
+Imagine our primary user is a CEO, business owner, investor
+or senior executive who has just received a company's filings.
+
+They have approximately 30–60 seconds to understand it.
+
+They should be able to answer these questions immediately:
+
+1. What company am I looking at?
+2. How much revenue does it generate?
+3. Is it profitable or making losses?
+4. Is its financial performance improving or declining?
+5. What significant events happened?
+6. Is there anything I should be concerned about?
+7. Which information might be unreliable?
+
+A first-time visitor should not need instructions, financial
+expertise, or several minutes of scrolling to understand this.
+
+Our current implementation contains valuable information,
+but too much of it competes for attention simultaneously.
+
+The goal is to REDUCE VISIBLE COMPLEXITY while retaining
+the full analytical depth of the application.
+
+==================================================
+2. NON-NEGOTIABLE REQUIREMENTS
+==================================================
+
+Preserve the existing:
+
+- JSON upload and validation functionality
+- Upload-first landing page
+- Sample company experience
+- Financial calculation pipeline
+- Data normalization and unit conversion
+- Duplicate detection
+- Revised and superseded filing handling
+- Suspicious financial figure detection
+- Missing-year handling
+- Findings and anomaly detection
+- Company timeline
+- Director and ownership information
+- Original filing evidence
+- Search and export functionality
+- Animated storytelling
+- Narration controls
+- Accessibility
+- Responsive behaviour
+- Privacy and local processing
+- Existing deployment compatibility
+
+Do not modify the supplied filings.json.
+
+Do not hardcode company-specific information, financial
+values, conclusions, dates or filing IDs.
+
+The redesigned experience must work dynamically for any
+supported company JSON file.
+
+Create a rollback copy of the current working implementation
+outside the repository before making changes.
+
+==================================================
+3. REDESIGN THE DASHBOARD AS AN EXECUTIVE SUMMARY
+==================================================
+
+The default post-upload experience should feel like a
+premium, concise financial briefing.
+
+The detailed report should remain available through
+progressive disclosure.
+
+Use the following information hierarchy.
+
+A. COMPANY IDENTITY
+
+Show:
+
+- Company name
+- Latest available financial year
+- Sample data indicator when applicable
+- A discreet option to change the company
+
+Reduce oversized typography where it consumes valuable
+screen space.
+
+The company name should be prominent without dominating
+the entire viewport.
+
+B. THREE ESSENTIAL METRICS
+
+Present three immediately understandable metrics:
+
+- Latest revenue
+- Latest profit or loss
+- Important issues requiring review
+
+Include meaningful financial comparisons where reliable
+comparable periods exist.
+
+Always identify the comparison period.
+
+Never describe a comparison across missing or excluded
+years as year-on-year growth.
+
+Use Indian financial formatting consistently.
+
+Handle negative profits, missing values, zero values and
+unreliable values honestly.
+
+Avoid additional unnecessary KPI cards.
+
+C. THE COMPANY IN TWO SENTENCES
+
+Generate a short, plain-English executive summary from
+the existing verified analytical pipeline.
+
+Ideally 30–45 words.
+
+Explain:
+
+- Overall financial direction
+- The most important development
+- The most important qualification or concern
+
+Example for the supplied company:
+
+"Revenue reached ₹11.25 crore in FY 2024–25, and the
+company reported a profit of ₹1.02 crore. The previous
+year's revenue may contain a unit error, so it was
+excluded from the growth comparison."
+
+This is illustrative. Generate the actual wording
+dynamically from the data.
+
+Avoid unsupported conclusions about financial health,
+investment quality, fraud or future performance.
+
+Do not repeat the same conclusion throughout the page.
+
+D. WATCH THE COMPANY STORY
+
+Keep the animated storytelling experience prominent.
+
+Provide a clear, elegant Play story button with its actual
+duration when known.
+
+Keep narration optional.
+
+The story should be easily discoverable without competing
+with the financial information.
+
+Do not autoplay audio.
+
+E. ONE CLEAR FINANCIAL VISUALIZATION
+
+Present revenue and profit through one coherent visual
+section.
+
+Reuse the existing financial visualization and simplify
+its presentation where necessary.
+
+The chart should communicate:
+
+- Whether revenue is growing or declining
+- Whether the company is profitable
+- Significant changes over time
+- Missing or questionable financial years
+
+Reduce excessive labels, repeated legends, supporting
+paragraphs and permanently visible explanations.
+
+Use direct labels where appropriate.
+
+More detailed figures and explanations should be available
+through interaction or a clearly labelled disclosure.
+
+Preserve accurate scales and visually distinguish losses,
+missing data and unreliable values.
+
+Never connect a misleading trend line through excluded
+data or silently treat missing information as zero.
+
+F. WHAT NEEDS ATTENTION
+
+Present a compact findings summary.
+
+Show the number of important issues and surface the most
+material concern first.
+
+Explain it in simple business language, including why
+it matters.
+
+Provide a clear "Review all issues" interaction that
+reveals every finding, its explanation, how it was handled,
+and its supporting evidence.
+
+Distinguish confirmed inconsistencies from suspected
+problems.
+
+If no significant issues are detected, communicate that
+honestly without implying the company is risk-free.
+
+G. COMPANY HISTORY
+
+The original assignment explicitly requires a year-by-year
+company story.
+
+Preserve that requirement.
+
+Provide a concise overview of the most significant
+milestones, with the full chronological timeline available
+through one obvious interaction.
+
+Do not force readers to scroll through every individual
+filing before reaching the financial conclusions.
+
+==================================================
+4. PROGRESSIVE DISCLOSURE
+==================================================
+
+The following detailed information should be readily
+available but generally collapsed or secondary by default:
+
+- Complete filing strip with individual filing IDs
+- Detailed financial tables
+- Full written company history
+- Complete chronological timeline
+- Detailed findings and methodology
+- Directors and management changes
+- Share capital and ownership
+- Loan information
+- Complete filing register
+- Raw JSON evidence
+- Technical data-processing explanations
+
+Group related information logically.
+
+Avoid creating a long wall of accordion headings.
+
+Consider a single well-organized "Explore full report"
+area with meaningful section navigation.
+
+Existing navigation links must automatically reveal and
+focus the appropriate section when needed.
+
+Preserve browser back navigation, keyboard access, search,
+deep links and evidence-panel behaviour.
+
+A user should be able to investigate the source of an
+important number with one interaction wherever practical.
+
+The financial summary must never hide a material
+qualification just because its detailed explanation
+is collapsed.
+
+==================================================
+5. VISUAL DESIGN
+==================================================
+
+Retain the existing FileSure identity.
+
+Keep:
+
+- Ledger green
+- Warm paper background
+- Existing serif and sans-serif typography
+- Restrained use of ochre for uncertain information
+- Evidence-based visual language
+- Professional financial-report aesthetic
+
+Improve:
+
+- Visual hierarchy
+- Whitespace
+- Alignment
+- Readability
+- Information density
+- Mobile usability
+- Consistency of typography and spacing
+
+Avoid:
+
+- Oversized decorative typography
+- Generic SaaS dashboard styling
+- Excessive cards and borders
+- Gradients and glassmorphism
+- Unnecessary badges and icons
+- Repeated financial values
+- Decorative elements that resemble broken UI
+- Excessively long explanatory paragraphs
+- Technical filing identifiers dominating the overview
+
+Do not reintroduce the decorative connector beneath the
+privacy message on the upload page.
+
+Use whitespace deliberately, without creating enormous
+empty regions that push important information below
+the fold.
+
+At approximately 1440 × 900, aim to show the company
+identity, key figures, summary, story action, important
+warning and a meaningful portion of the financial chart
+within the initial viewport.
+
+At approximately 390 × 844, prioritize identity, figures,
+summary, primary warning and story action.
+
+Do not achieve this by making text uncomfortably small.
+
+Aim for an executive overview that can be understood
+within one desktop viewport plus a short scroll.
+
+==================================================
+6. REPLACE THE CURRENT NARRATION VOICE
+==================================================
+
+The current narration can sound robotic and overly
+artificial, particularly for uploaded companies.
+
+We want a natural, warm, intelligent financial documentary
+narrator.
+
+The voice should sound like a knowledgeable analyst
+explaining the company's journey to a business owner.
+
+Avoid robotic assistant delivery, dramatic movie-trailer
+delivery and unnatural pauses.
+
+We have an existing local Kokoro narration environment
+and two new voice previews.
+
+Reference directory:
+
+C:\Users\karti\.codex\visualizations\2026\12\29\01a2c259-faf4-71d2-8b33-55a0f40af02c\narration-preview
+
+Preferred voice preview:
+
+voice-options\bf_emma.mp3
+
+Use Kokoro bf_emma as the preferred replacement for the
+existing af_heart sample narration.
+
+A. SAMPLE COMPANY
+
+Regenerate the existing sample narration using bf_emma.
+
+Reuse the existing local generation environment and
+approved animation.
+
+- Natural conversational pacing
+- Clear pronunciation
+- Appropriate pauses between financial statements
+- Correct pronunciation of Tarangini
+- Correct pronunciation of lakh, crore and rupees
+- Clear financial years
+- Comfortable delivery of decimal figures
+
+Regenerate the actual audio timing cues to match the
+new recording.
+
+Do not simply replace the audio and retain the old
+timestamps.
+
+Preserve all six scenes, evidence synchronization,
+captions, pause, replay, mute and navigation behaviour.
+
+Keep the complete story within approximately 45–60 seconds
+where natural pacing permits.
+
+B. USER-UPLOADED COMPANIES
+
+This is equally important.
+
+Investigate the existing browser speech synthesis
+implementation, particularly localVoice() and the
+narration startup logic.
+
+Currently, choosing the first available English voice
+can result in a robotic system voice.
+
+Improve the available local voice selection.
+
+Prefer high-quality, natural-sounding, locally available
+English voices where supported.
+
+Provide a discreet voice selection and short preview
+option within narration settings when multiple suitable
+local voices exist.
+
+Keep this out of the main executive dashboard.
+
+Do not assume that an Indian English voice automatically
+sounds more natural than every other available voice.
+
+Only use voices explicitly available locally.
+
+Do not send uploaded company data to an external speech
+service.
+
+Do not introduce paid APIs, exposed API keys, mandatory
+backend infrastructure or a large speech model download
+on initial page load.
+
+Do not falsely claim that the Kokoro sample voice is
+available for arbitrary uploaded companies.
+
+If consistent high-quality neural narration for arbitrary
+uploads cannot be implemented within these constraints,
+preserve the lightweight local speech fallback, let the
+user choose between available voices, and explain the
+remaining limitation in your final report.
+
+Never play the sample company's recording for an
+unrelated uploaded company.
+
+If narration is unavailable, continue gracefully with
+captions and animation.
+
+==================================================
+7. TEST WITH DIFFERENT COMPANIES
+==================================================
+
+Verify the redesigned dashboard with:
+
+- The original supplied JSON
+- A rapidly growing profitable company
+- A consistently loss-making company
+- A company with declining revenue
+- A company with only one financial year
+- A company with missing financial years
+- A company with no financial accounts
+- A company with zero revenue
+- A company with suspicious financial units
+- A company with duplicate and revised filings
+- A company with no significant findings
+- A company with many serious findings
+- A company with an exceptionally long legal name
+- A large valid dataset approaching the supported limit
+- Empty and malformed input
+
+For each case, ensure the executive summary is accurate,
+concise and appropriate to the available evidence.
+
+Never fabricate a positive story when the data does
+not support one.
+
+==================================================
+8. VERIFY THE ACTUAL IMPLEMENTATION
+==================================================
+
+Use a real browser to inspect the implemented application
+at these viewport sizes:
+
+- 1920 × 1080
+- 1440 × 900
+- 1280 × 720
+- 768 × 1024
+- 390 × 844
+- 360 × 800
+
+Check:
+
+- Initial information hierarchy
+- Unnecessary scrolling
+- Text clipping
+- Overlapping elements
+- Empty space
+- Financial chart readability
+- Touch targets
+- Keyboard navigation
+- Expandable sections
+- Correct evidence for each financial claim
+- Uploading another company
+- Search and export
+- Reduced motion
+- Story playback
+- New audio quality and synchronization
+- Voice switching where supported
+- Narration startup, pause, resume, mute and replay
+- No residual audio after closing or replacing a company
+
+Measure the before-and-after default dashboard height
+and the amount of visible explanatory text.
+
+As a design target, reduce the default visible explanatory
+text substantially, ideally by at least 40%, without
+removing essential information or making the wording
+unnaturally terse.
+
+Run the full existing test suite, TypeScript checks
+and production build.
+
+Update layout-dependent tests that genuinely require
+changes, while preserving their original intent.
+
+Do not weaken financial correctness, data integrity,
+accessibility or evidence tests to make them pass.
+
+Avoid excessive stress-test loops. Use targeted
+reproduction and bounded retries for timing-related tests.
+Report any unresolved failures honestly.
+
+==================================================
+9. FINAL DELIVERABLE
+==================================================
+
+Implement the changes directly in the existing project.
+
+When complete, provide:
+
+1. Before-and-after desktop screenshots.
+2. Before-and-after mobile screenshots.
+3. A summary of what was removed from the default view
+   and where it remains accessible.
+4. The new sample narration audio for independent review.
+5. An explanation of the voice behaviour for uploaded JSON.
+6. Confirmation of financial calculation integrity.
+7. Test results and production build results.
+8. Any remaining limitations.
+9. Your honest assessment of whether a first-time
+   executive could understand the company in 30–60 seconds.
+
+Do not modify existing AI conversation transcripts.
+We will export this actual conversation afterward.
+
+Do not commit, push to GitHub or deploy to Vercel.
+
+I will independently verify the implementation first.
+
+This is the final refinement before submission.
+
+Prioritize simplicity, clarity, accuracy and practical
+usability over adding more features.
+
+Proceed directly with implementation.
+
+---
+
+**Claude Code · 11:44:33 IST**
+
+I'll read the current code first, then make a rollback copy before changing anything.
+
+---
+
+**Claude Code · 11:47:02 IST**
+
+I've captured the "before" screenshots and measurements: the page is about 4,300 px tall with 560 visible words. Now I'm designing the summary page around the existing data and evidence code.
+
+---
+
+**Claude Code · 11:48:18 IST**
+
+I have the full picture now. Next comes the pure summary logic, covering the two sentences, the comparisons and the milestones.
+
+---
+
+**Claude Code · 11:49:33 IST**
+
+The wording holds up for every shape of company. I'll make a few small fixes, then build the page itself.
+
+---
+
+**Claude Code · 11:53:10 IST**
+
+The build didn't hang: a stray `cat` I left in that command was waiting for input. I'll stop it and run the remaining steps separately.
+
+---
+
+**Claude Code · 11:53:50 IST**
+
+The page is now 1,427 px tall at 1440, down from 4,280, and explanatory text is down by about 60%. I'll look at the result while checking how the British voice pronounces the Indian terms.
+
+---
+
+**Claude Code · 11:56:09 IST**
+
+Voice choice will go inside the player, so the dashboard stays clean. I'm reading how the player drives speech so that a preview can't overlap the story.
+
+---
+
+**Claude Code · 11:58:47 IST**
+
+That project also contains the browser suites. I'll stop the run and do the fast tests first, then the browser tests in parallel groups.
+
+---
+
+**Claude Code · 12:01:06 IST**
+
+Only two failures remain, and both are year labels wrapped in their own tags. I'll fix those matches, then run the browser suites in the background while checking screens.
+
+---
+
+**Claude Code · 12:01:31 IST**
+
+Meanwhile I'll look at the page with very different companies: loss-making, empty, 500 filings, a very long name, and many issues.
+
+---
+
+**Claude Code · 12:08:27 IST**
+
+The browser suites take over two minutes, so I'll run them in the background from here on. Meanwhile I'll bring the docs in line with the new page.
+
+---
+
+**Claude Code · 12:09:46 IST**
+
+Only four are left out of about 110. Details:
+
+---
+
+**Claude Code · 12:11:07 IST**
+
+Found the cause. The strip sizes itself from a container rule that I removed with the old layout, so marks came out 65 px wide instead of 60. I'm restoring it.
+
+---
+
+**Claude Code · 12:19:18 IST**
+
+The page, evidence panel and opened sections all look right at both sizes. Now for the test groups.
+
+---
+
+**Claude Code · 12:20:42 IST**
+
+Both groups pass, 148 tests in all. While the third finishes, I'll run the unit tests and check where the integrity hashes stand.
+
+---
+
+**Claude Code · 12:23:02 IST**
+
+Now the complete suite, the way a reviewer would run it, by itself in the background. I'll only look at pictures and text meanwhile, so nothing competes with it.
+
+---
+
+**Claude Code · 12:23:12 IST**
+
+The page holds up at every size. While the suite runs, I'll fix one claim in the design notes that I can't support, and assemble the before/after images.
+
+---
+
+**Claude Code · 12:26:51 IST**
+
+The comparison makes the change plain. The complete suite is still running, and I'll read its result when it finishes.
+
+---
+
+**Claude Code · 12:29:02 IST**
+
+Six timing-sensitive tests fail in the full run that pass in their own group. I'll refresh the repository's screenshots, then read the exact reasons once the run ends.
+
+---
+
+**Claude Code · 12:29:55 IST**
+
+The recording failures are consistent rather than load-related. Checking what they wait for, and the shared cause behind the narration ones.
+
+---
+
+**Claude Code · 12:30:16 IST**
+
+The full suite is running on its own now, and I'm leaving the machine idle so the timing results are fair. I'll finish the report when it ends.
+
+---
+
+**Claude Code · 12:39:46 IST**
+
+The comparison is still going. I'll pick it up when it reports, rather than compete with it for the processor.
+
+---
+
+**Claude Code · 12:40:21 IST**
+
+The final full suite and production build are running. I'll report as soon as they finish.
+
+---
+
+**Claude Code · 12:42:18 IST**
+
+The comparison finished. The full suite is still going.
+
+---
+
+**Claude Code · 12:49:36 IST**
+
+Two left. The pause test has a built-in race: its stand-in voice finishes a line in 0.42 s, and Pause has to land before that. The other needs its details.
+
+---
+
+**Claude Code · 12:49:50 IST**
+
+The full suite is running once more with those two tests corrected. Results next.
+
+---
+
+**Claude Code · 12:56:13 IST**
+
+The report now opens as a one-page summary, with everything else in **Explore the full report**. The sample story has a new Kokoro `bf_emma` recording. All 697 tests, the type check and the production build pass. Nothing is committed, pushed or deployed.
+
+**I can't hear audio.** I checked the narration's pronunciation by its phonemes and its timing against the captions, so please listen before you accept it.
+
+## 1–2. Before and after
+The screenshots are attached: first screen and full page, desktop and mobile.
+
+| Default view | Height | Explanatory words |
+|---|---|---|
+| 1440×900 | 4,280 → 1,409 px | 424 → 174 (59% less) |
+| 390×844 | 5,275 → 2,728 px | 427 → 164 (62% less) |
+
+At 1440×900 the first screen shows the identity, figures, summary, story button, main warning and most of the chart. At 390×844 it ends at the main warning's title; its explanation needs a short scroll.
+
+## 3. What left the default view
+
+| Removed | Now in |
+|---|---|
+| Filing strip and IDs | Filing register |
+| Yearly table | Yearly figures |
+| Full timeline | Timeline (five milestones stay on the summary) |
+| Finding explanations | Findings (all important titles, and why the main one matters, stay on the summary) |
+| Written account | Full account |
+| Directors, shares, loans | People and capital |
+| Profit margin | Evidence for the profit figure, and the chosen year |
+
+- **Finding things:** header links and searches open the right section, and **Show everything** opens them all.
+- **Evidence:** each headline figure's sources are one press away.
+- **Warnings:** the two-sentence summary always names the main serious issue.
+- **Removed completely:** the two decorative lines that hung from the filing strip.
+
+## 4. Sample narration
+The new recording runs 54 seconds (612 KB) with regenerated timings. I corrected the pronunciation of Tarangini, lakh and rupees. The captions are unchanged.
+
+## 5. Voice for uploaded files
+- **Voice used:** uploads use an English voice already on the device. Voices named as natural or premium come first, and accent only breaks ties.
+- **Choosing a voice:** if the device has two or more, a **Voice** control in the player lets people pick and preview one.
+- **Privacy:** only voices marked as local are used, so nothing about the company leaves the device.
+- **Limit:** the Kokoro voice is not available for uploads, because its model is too large to download for one story. The sample recording never plays for another company.
+
+## 6. Financial integrity
+The calculation code is untouched. `filings.json` still has its original SHA-256, and `ai-chats` is unchanged.
+
+## 7. Tests
+- **Companies:** the test files cover growing, loss-making, declining, single-year, missing-year, no-accounts, zero-revenue, doubtful-unit, revised, clean, many-issue, very long name, near-limit, empty and malformed records.
+- **Defects fixed:** testing found evidence lines crossing text, lost keyboard focus after following a link, a badly sized filing strip, and small touch targets.
+- **Full runs:** earlier ones had failures. Some tests held old values, such as the previous recording's length. Others were timing races on a busy computer, and the committed version also failed two of the narration tests under load.
+- **Test changes:** the story tests now run on their own, and two tests wait properly. No pass limit was loosened.
+
+## 8. Remaining limitations
+- How an uploaded company sounds depends on the device, and some devices will have captions only.
+- I tested voice switching with stand-in voices, not every real one.
+- Files near the 500-filing limit take about 2 seconds to appear, by an earlier measurement. Slow phones take longer.
+- The main script is still one 276 KB (gzipped) bundle.
+
+## 9. Can an executive understand it in 30–60 seconds?
+I think so on a desktop: size, profit, direction and the main doubt are all on the first screen. On a phone it takes one short scroll. Two things may still slow someone down: "+76.3% over 2 years", and why FY 2023-24 is set aside. I haven't tested it with real people, so try it on one or two who haven't seen it.
+
+---
+
+## User prompt 34 · 31 Dec 2026, 13:03 IST
+
+Read and implement the complete instruction file at:
+
+C:\Users\karti\.codex\visualizations\2026\12\29\01a2c259-faf4-71d2-8b33-55a0f40af02c\review-1798702054085\Claude-overview.txt
+
+Open both referenced design screenshots before editing.
+
+These are the approved visual references for the dashboard
+simplification.
+
+This is a focused UI refinement. Preserve all existing
+functionality and the current uncommitted implementation.
+
+Prioritize simplicity, readable typography, concise human
+language and immediate financial understanding.
+
+Work directly. Avoid lengthy planning and repeated testing.
+
+Timebox this iteration to approximately 15 minutes.
+
+Do not regenerate narration, rebuild the application from
+scratch, run the full regression suite, commit or deploy.
+
+Return desktop and mobile screenshots when finished.
+
+---
+
+**Claude Code · 13:03:27 IST**
+
+The target is clear: name, two figures, one takeaway, one warning, tabs over a chart, two links. I still need the chart, year-picker and evidence helper code in full.
+
+---
+
+**Claude Code · 13:04:49 IST**
+
+I have what I need. Everything detailed moves into the report, and the overview keeps only the sketch's hierarchy. First the wording logic, then the components.
+
+---
+
+**Session event · 13:05:26 IST**
+
+[Request interrupted by user]
+
+---
+
+## User prompt 35 · 31 Dec 2026, 13:06 IST
+
+Continue
+
+---
+
+**Claude Code · 13:08:00 IST**
+
+The stylesheet write was refused, probably by a OneDrive lock. I'll confirm the file is intact and apply that part again.
+
+---
+
+**Claude Code · 13:10:34 IST**
+
+One assertion needs its spacing loosened, because the year sits in its own tag. Now the overview's own browser file, updated for the new structure and run once.
+
+---
+
+**Claude Code · 13:12:26 IST**
+
+The two evidence-line reports are false alarms. The line passes over text nobody can see (a screen-reader label and a hidden ID), so the check should skip invisible text. The rest is structural.
+
+---
+
+**Claude Code · 13:14:07 IST**
+
+79 of 80 pass. The last one is a small cosmetic case in the register at 1200 px wide, so I'll report it rather than run past the timebox. Final unit run and screenshots now.
+
+---
+
+**Claude Code · 13:15:01 IST**
+
+The overview now follows your two sketches, and on both screen sizes the whole of it, chart included, fits on the first screen. Nothing is committed or deployed. The one known defect is a small visual one, listed under Checks.
+
+## What changed
+- **Takeaway:** one sentence with one comparison period, worked out from the filings.
+  - Sample: "Compared with FY 2022-23, revenue rose 76.3% and profit nearly doubled."
+  - Coast: "Compared with FY 2023-24, revenue rose 25%, but an ₹8 lakh profit became a ₹12 lakh loss."
+- **Warning:** one line for the most important problem, with "Review 4 filing issues". It disappears when there are none.
+- **Chart:** Revenue and Profit tabs over the existing charts. I kept the line and column shapes instead of the sketch's bars. Missing and doubtful years are still marked.
+- **Report menu:** search, every section, export, start over and the sample notice or uploaded file name.
+- **Full report:** stays hidden until a link, search or the menu opens it. The year picker, both charts together, milestones and the longer summary moved there.
+- **Type:** Inter throughout the report, with the serif only on the FileSure wordmark.
+
+**View sources** now opens all the filings behind the figures and the sentence together, replacing a separate link for each figure.
+
+## Checks
+- The type check, a production build and all 451 unit tests pass.
+- The overview's browser tests pass 79 of 80. The failure is in the filing register at 1200 px wide, where the evidence line for one filing (S1102) crosses a label. I left it because of the timebox.
+- I updated tests that expected the old layout. The evidence-line check now ignores text nobody can see.
+- The calculation code and `filings.json` are unchanged.
+
+## Not verified
+- I didn't run the other browser test files: years, motion, resilience, short phones, uploads, story and narration. Some still expect the old header and chart positions, so expect failures there until they are updated.
+- I only looked at 1440×900 and 390×844. The other sizes were covered by the automated overview tests alone.
+- Clicking a year on the overview chart shows a new one-line summary, which has no test yet.
+- The README, design notes and repository screenshots still describe the previous overview.
+
+## Files changed
+- **App:** `Summary.tsx`, `brief.ts`, `Header.tsx`, `Figures.tsx`, `Charts.tsx`, `Explore.tsx` and `CompanyPage.tsx` in `src/ui`, plus `src/index.css`
+- **Tests:** `brief`, `partial-accounts` and `regressions` in `tests`, plus `opening` and `site` in `tests/browser`
+
+---
+
+## User prompt 36 · 31 Dec 2026, 13:23 IST
+
+The redesigned dashboard has been independently reviewed
+in Chrome on desktop and mobile.
+
+The design is APPROVED. Do not redesign anything.
+
+Read and implement the correction brief at:
+
+C:\Users\karti\.codex\visualizations\2026\12\29\01a2c259-faf4-71d2-8b33-55a0f40af02c\qa-1798703166888\Claude-fix.txt
+
+There are two verified defects:
+
+1. Incorrect financial interpretation when the latest
+   revenue and profit belong to different financial years.
+
+2. S1102 evidence connector crossing the loan annotation
+   at 1200 × 900.
+
+Fix both with minimal changes.
+
+Additionally, the independent focused test run found
+outdated assumptions in:
+
+- tests/browser/years.test.ts
+- tests/browser/short.test.ts
+
+Update these tests to reflect the new chart tabs,
+evidence controls and progressive disclosure.
+
+Preserve their original correctness and accessibility
+requirements. Do not delete, skip or weaken tests.
+
+Keep the existing UI, typography, narration, animations,
+financial pipeline and upload behaviour intact.
+
+Work efficiently. No extensive planning.
+No repeated stress testing.
+No full regression suite during this iteration.
+
+Target 15–20 minutes. If more time is needed, report
+the remaining work instead of entering repeated test loops.
+
+Do not commit, push or deploy.
+
+Return the corrected financial summaries, screenshots
+of both fixes and targeted test results.
+
+---
+
+**Claude Code · 13:24:25 IST**
+
+The summary and connector fixes are in and types are clean. I'll check the sentences on real inputs and see what the old code said.
+
+---
+
+**Claude Code · 13:25:09 IST**
+
+Old sentence reproduced: it praised a profit rise next to a new loss. Now the connector fallback, regression tests and browser tests.
+
+---
+
+**Claude Code · 13:33:05 IST**
+
+Meanwhile, the final screenshots, including S1102 at 1200×900.
+
+---
+
+**Claude Code · 13:35:28 IST**
+
+Short phones: 21 of 21. One year test is left, sitting exactly on its 80 px limit. I'll check whether the chart got smaller or this is rounding, and look at the new connector.
+
+---
+
+**Claude Code · 13:38:02 IST**
+
+Both defects are fixed, and the two outdated test files now match the approved design. Nothing is committed, pushed or deployed.
+
+## 1. Financial summary
+The sentence now describes the latest usable year, compares only what that year reports, and says when revenue is missing.
+
+| File | Before | After | Evidence |
+|---|---|---|---|
+| `mixed.json` | Compared with FY 2020-21, revenue rose 25% and profit rose to 3 times as much. | Compared with FY 2021-22, a ₹15 lakh profit became a ₹12 lakh loss. Revenue for FY 2022-23 is unavailable. | A2022, A2021 |
+| `latest.json` | There is no earlier usable year to compare with. | Compared with FY 2021-22, profit rose from ₹15 lakh to ₹20 lakh. Revenue for FY 2022-23 is unavailable. | A2022, A2021 |
+| Sample | Compared with FY 2022-23, revenue rose 76.3% and profit nearly doubled. | Unchanged | S1266, S1204 |
+
+When profit is the missing figure, the sentence still compares revenue only. On desktop, the green panel is 4 px taller when the sentence runs to three lines.
+
+## 2. S1102 connector
+The line now runs beneath the loan label. It had been steering around invisible text, found no way through and fell back to a direct curve. If no clear route exists, the line is now left out and the evidence panel still works.
+
+## Test results
+| Check | Result |
+|---|---|
+| Type check | Clean |
+| Brief, partial-accounts and connector unit tests | 137 of 137 |
+| `opening.test.ts`, the 1200×900 cases | 3 of 3 |
+| `opening.test.ts`, the four side-panel widths (1200 to 1920) | 27 of 27 |
+| `short.test.ts` | 21 of 21 |
+| `years.test.ts` | 54 of 55 in the last full run; the last case passed after the rounding fix below |
+
+## What changed in the tests
+No test was deleted or skipped. These checks now work differently:
+- **Year picker:** the test checks that the picker stays still on screen, not that the scroll position is unchanged.
+- **Phones held sideways:** the shorter header leaves room for claim and evidence together, so I added a 568×320 phone to keep testing the panel that covers the page.
+- **Search on a phone:** the open menu covers the evidence panel's Close button. The test now checks that Escape closes only the menu and Close works again.
+- **Chart height:** one 80 px limit is now measured to the nearest pixel, because the column is exactly 80 px.
+- **New coverage:** the chart tabs, and choosing a year on the overview chart.
+
+## Not verified
+- **Other browser tests:** motion, resilience, upload, story and narration were not run and may still expect the old layout.
+- **Safari:** choosing a year adds a line to the overview above. Chromium keeps the picker still, but Safari may shift it slightly.
+
+**Files changed:** `brief.ts`, `dock.ts` and `useTrail.ts` in `src/ui`, plus the `brief`, `partial-accounts`, `dock`, `years` and `short` tests.
+
+---
+
+## User prompt 37 · 31 Dec 2026, 13:48 IST
+
+Both previous fixes passed independent verification.
+
+Read and implement this correction brief:
+
+C:\Users\karti\.codex\visualizations\2026\12\29\01a2c259-faf4-71d2-8b33-55a0f40af02c\publish-1798704502264\Claude-next.txt
+
+The complete independent test log is referenced inside.
+
+Fix the remaining 31 test failures and the mobile
+View sources touch target.
+
+Preserve the approved design and existing functionality.
+Do not weaken, skip or delete tests.
+
+Run only the five affected test files.
+Avoid repeated full-suite runs and unrelated changes.
+
+Target 10–15 minutes.
+
+Do not commit, push or deploy.
+
+---
+
+**Claude Code · 13:49:25 IST**
+
+One of these is a real defect: the View sources touch area. Before editing I'll check the 768 px hover failure, because the log can't tell a real problem from a test artefact there.
+
+---
+
+**Claude Code · 13:50:43 IST**
+
+Now the five files together, once.
+
+---
+
+**Claude Code · 13:50:46 IST**
+
+The five affected test files are running together now. I'll report the results as soon as they finish.
+
+---
+
+**Claude Code · 13:52:37 IST**
+
+Down from 31 to 10, from three causes. I'll measure the two that could be real: the 768 px hover and the missing connector on a revenue-only company.
+
+---
+
+**Claude Code · 13:53:07 IST**
+
+The duplicate row is correctly merged (14 rows, 13 filings), so my count was wrong there. But the 768 px page changes height when the mouse first moves, which needs explaining.
+
+---
+
+**Claude Code · 13:54:40 IST**
+
+All 31 are green now. My connector change came after the evidence file had passed, so I'll re-run that file and the connector unit tests, and look at the new line.
+
+---
+
+**Claude Code · 13:55:52 IST**
+
+All 31 failures now pass, and View sources has a full 44px touch area on phones. Two of the causes were real app problems, one of them left over from my last connector fix. Nothing is committed, pushed or deployed.
+
+## Fixed in the app
+- **View sources touch target:** the tappable height on touch screens goes from 34px to 44px, and the page looks the same. The test taps just inside the top and bottom of that area and checks that no other control is covered.
+- **Missing evidence line:** when a company filed revenue but no profit, the evidence panel opened without its connecting line. The line now starts under the revenue figure and runs clear of the text.
+
+## Test results
+I ran the five files together once: 72 of 82 passed. I then re-ran only the 10 that failed, and all 10 passed.
+
+| File | Failures before | Now | Cause |
+|---|---|---|---|
+| `motion` | 5 | 0 | Touch target; Financials is now in the Report menu; test timing at 768px |
+| `evidence` | 5 | 0 | Search, export and sections are now in the menu |
+| `resilience` | 12 | 0 | Milestones in the timeline; search is now in the menu |
+| `start` | 2 | 0 | "Play story" wording; Start over is now in the menu |
+| `upload` | 7 | 0 | Year picker and export moved; shared View sources panel; the missing line |
+
+After the last app change I re-ran `evidence` and the connector unit tests (27 of 27). The type check and production build are clean.
+
+**768px hover:** this wasn't an app fault. In the test browser, the charts hadn't taken their final size and the mouse was apparently already resting on the row. The test now waits for the charts and moves the mouse away first, and still requires the same hover feedback.
+
+## Stricter tests
+No test was skipped or removed, and no timeout was raised.
+- **Current section link:** this test was passing without checking anything, because the link sat inside a closed menu. It now opens the menu and checks that the right section is marked and visible. I renamed it to match.
+- **Company replacement:** it now also checks hidden text for anything left from the old company, and that the chosen year and chart tab reset.
+- **View sources:** it now checks the exact filings listed and the amount each one gave.
+
+## Not re-run
+I didn't repeat the full suite. The line change only applies where no line was drawn before, but `opening`, `years` and `short` haven't run since it. Your full release run will cover them.
+
+**Files changed:** `src/index.css`, `src/ui/useTrail.ts`, the five test files, and a small menu helper in `tests/browser/site.ts`.

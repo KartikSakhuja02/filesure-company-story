@@ -33,7 +33,15 @@ export function FilingStrip({ report, record, latest }: { report: CompanyReport;
   useLayoutEffect(() => {
     const e = box.current
     if (!e) return
-    const read = () => setFit(Math.max(1, Math.floor((e.parentElement!.clientWidth + 0.5) / least.current!.offsetWidth)))
+    // Nothing can be measured while the register is put away, and what was known before still holds.
+    let shown = false
+    const read = () => {
+      const width = e.parentElement!.clientWidth
+      if (width) setFit(Math.max(1, Math.floor((width + 0.5) / least.current!.offsetWidth)))
+      // Being put away sends the strip back to its start, so it opens at the latest filings each time it is brought out.
+      if (width && !shown) requestAnimationFrame(() => { e.scrollLeft = e.scrollWidth })
+      shown = width > 0
+    }
     read()
     const sized = new ResizeObserver(read)
     sized.observe(e.parentElement!)

@@ -14,6 +14,8 @@ const says = (words: string) => `[...${film}.querySelectorAll('button')].find((b
 const toggle = `(${film} ?? document).querySelector('[data-narration]')`, on = `${toggle}.getAttribute('aria-checked') === 'true'`
 const story = buildStory(reportFor(JSON.parse(readFileSync('Filings/filings.json', 'utf8'))))
 const scenes = story.ok ? story.scenes : []
+/** What the button promises with narration on. */
+const length = `${Math.round(cues.at(-1)!.end)} sec`
 const fetched = (what: string) => `performance.getEntriesByType('resource').filter((r) => r.name.includes('${what}')).length`
 
 type Page = Awaited<ReturnType<ReturnType<typeof useSite>['start']>>
@@ -38,7 +40,7 @@ describe.skipIf(!browserPath)('the recorded narration of the sample', () => {
     await until('closing', () => run(`!${film}`))
     // Asking for it on the report plays nothing by itself.
     await page.click(`document.querySelector('[data-narration]')`)
-    await until('the recording', () => run(`${fetched('.m4a')} === 1 && document.querySelector('[data-play]').textContent.includes('47 sec')`))
+    await until('the recording', () => run(`${fetched('.m4a')} === 1 && document.querySelector('[data-play]').textContent.includes('${length}')`))
     expect(await run(`document.querySelectorAll('audio').length`)).toBe(0)
     expect(page.problems).toEqual([])
   }, 40_000)
@@ -48,7 +50,7 @@ describe.skipIf(!browserPath)('the recorded narration of the sample', () => {
     const page = await site.open(width, height, true)
     const { run, click } = page
     await click(`document.querySelector('[data-narration]')`)
-    await until('the recording', () => run(`document.querySelector('[data-play]').textContent.includes('47 sec')`))
+    await until('the recording', () => run(`document.querySelector('[data-play]').textContent.includes('${length}')`))
     await play(page)
     await run(`(() => { window.rows = []; const go = () => { const a = ${audio}; if (!a || !${film}) return; rows.push([a.currentTime, ${scene}, ${caption}, document.documentElement.scrollWidth - innerWidth, ${film}.querySelector('[data-film-words]').scrollHeight - ${film}.querySelector('[data-film-words]').clientHeight, ${film}.querySelector('[data-filings]').dataset.filings.split(' ')]); setTimeout(go, 60) }; go() })()`)
     await until('the end', () => run(`!!${film}.querySelector('[data-film-controls] [aria-label="Replay"]')`), 65_000)
@@ -77,7 +79,7 @@ describe.skipIf(!browserPath)('the recorded narration of the sample', () => {
     const page = await site.open(1440, 900, true)
     const { run, click, press } = page
     await click(`document.querySelector('[data-narration]')`)
-    await until('the recording', () => run(`document.querySelector('[data-play]').textContent.includes('47 sec')`))
+    await until('the recording', () => run(`document.querySelector('[data-play]').textContent.includes('${length}')`))
     await play(page)
     await until('the first sound', () => run(`${audio}.currentTime > 1`))
     await click(named('Pause'))
@@ -121,7 +123,7 @@ describe.skipIf(!browserPath)('the recorded narration of the sample', () => {
     const page = await site.open(1440, 900, true)
     const { run, click } = page
     await click(`document.querySelector('[data-narration]')`)
-    await until('the recording', () => run(`document.querySelector('[data-play]').textContent.includes('47 sec')`))
+    await until('the recording', () => run(`document.querySelector('[data-play]').textContent.includes('${length}')`))
     // Longer than the wait that used to count as a failure.
     await run(`(() => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { return new Promise((ok, no) => setTimeout(() => play.call(this).then(ok, no), 6500)) } })()`)
     await play(page)
@@ -137,7 +139,7 @@ describe.skipIf(!browserPath)('the recorded narration of the sample', () => {
     const page = await site.open(390, 844, true)
     const { run, click } = page, note = `${film}.querySelector('[data-voice-note]')`
     await click(`document.querySelector('[data-narration]')`)
-    await until('the recording', () => run(`document.querySelector('[data-play]').textContent.includes('47 sec')`))
+    await until('the recording', () => run(`document.querySelector('[data-play]').textContent.includes('${length}')`))
     await run(`(() => { window.real = HTMLMediaElement.prototype.play; window.asks = 0; HTMLMediaElement.prototype.play = () => { asks++; return new Promise(() => {}) } })()`)
     await play(page)
     const first = await run<number>('asks')
@@ -161,7 +163,7 @@ describe.skipIf(!browserPath)('the recorded narration of the sample', () => {
     const { run, click } = page
     await run(`HTMLMediaElement.prototype.play = () => Promise.reject(new DOMException('no', 'NotAllowedError'))`)
     await click(`document.querySelector('[data-narration]')`)
-    await until('the recording', () => run(`document.querySelector('[data-play]').textContent.includes('47 sec')`))
+    await until('the recording', () => run(`document.querySelector('[data-play]').textContent.includes('${length}')`))
     await play(page)
     await until('the reason', () => run(`${film}.querySelector('[data-voice-note]').textContent.startsWith('The browser blocked the sound. Press Narration to try again.') && !(${on})`))
     await until('the next scene', () => run(`${scene} === 1`))

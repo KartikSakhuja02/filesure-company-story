@@ -1,51 +1,88 @@
-import { useState } from 'react'
+import { ArrowRight } from 'lucide-react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 import type { CompanyReport, Metric } from '../pipeline'
 import { formatFiledPair, formatInr, formatPct } from '../pipeline/format'
 import { Charts } from './Charts'
 import { changeClaim, yearClaim } from './claims'
-import { Chevron, GroupedSources, Prose, Section, Sources } from './common'
-import { profitTakeaway } from './conclusion'
-import { useReveal } from './reveal'
+import { Prose, Section, Sources } from './common'
 import { useYear, YearDetail } from './YearSelection'
+import { onward } from './Summary'
 import { revenueChange } from './years'
 
+const TABS = [['revenue', 'Revenue'], ['profit', 'Profit']] as const
+
+/** Revenue or profit over the years, one at a time. The two together, with every control, are in the yearly figures. */
 export function Figures({ report }: { report: CompanyReport }) {
-  const { years } = report
-  const takeaway = profitTakeaway(report)
+  const has = (of: 'revenue' | 'profit') => report.years.some((y) => y[of].ok)
+  const [view, setView] = useState<'revenue' | 'profit'>(has('revenue') || !has('profit') ? 'revenue' : 'profit')
+  const tabs = useRef<HTMLDivElement>(null)
+  if (!has('revenue') && !has('profit')) return null
+  const onKey = (e: KeyboardEvent) => {
+    const to = { ArrowLeft: 'revenue', Home: 'revenue', ArrowRight: 'profit', End: 'profit' }[e.key] as typeof view | undefined
+    if (!to) return
+    e.preventDefault()
+    setView(to)
+    tabs.current!.querySelector<HTMLElement>(`#tab-${to}`)!.focus()
+  }
   return (
-    <Section id="figures" title="Revenue and profit" note="As filed, in rupees. Nothing has been corrected.">
-      {years.length === 0 ? <p className="text-muted">There are no accounts in this dataset.</p> : (
-        <>
-          {takeaway && (
-            <div data-takeaway data-claim-area className="-mt-2 mb-8 flex flex-wrap items-baseline gap-x-6">
-              <p data-claim className="max-w-[46ch] font-serif text-item text-pretty"><Prose text={takeaway.text} /></p>
-              <GroupedSources claim={takeaway.claim} />
-            </div>
-          )}
-          <Charts report={report} />
-          <YearDetail report={report} />
-          <YearTable report={report} />
-        </>
-      )}
-    </Section>
+    <section id="figures" aria-labelledby="figures-title" className="min-w-0">
+      <h2 id="figures-title" tabIndex={-1} data-landing className="sr-only">Revenue and profit</h2>
+      <div className="flex items-center justify-between gap-x-6">
+        <div ref={tabs} role="tablist" aria-labelledby="figures-title" data-tabs onKeyDown={onKey}>
+          {TABS.map(([id, label]) => <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={view === id} aria-controls="figures-chart" tabIndex={view === id ? 0 : -1} onClick={() => setView(id)}>{label}</button>)}
+        </div>
+        <a href="#yearly-figures" className={onward}>Yearly figures<ArrowRight size={16} aria-hidden /></a>
+      </div>
+      <div id="figures-chart" role="tabpanel" aria-labelledby={`tab-${view}`}>
+        {has(view) ? <><Charts report={report} only={view} /><Chosen report={report} /></> : <p className="py-6 text-muted">No usable {view} was filed.</p>}
+      </div>
+    </section>
   )
+}
+
+/** The year picked on the chart, in a line. */
+function Chosen({ report }: { report: CompanyReport }) {
+  const { fy, choose } = useYear(), y = report.years.find((x) => x.fy === fy)
+  if (!y) return null
+  const known = y.revenue.ok || y.profit.ok
+  return (
+    <p data-chosen className="flex flex-wrap items-center gap-x-4 text-data">
+      <span><strong className="font-semibold">FY {y.fy}</strong> {known ? <>Revenue {show(y.revenue)}, profit {show(y.profit)}.{y.state === 'suspect' && <span className="text-doubt"> As filed. The unit is in doubt.</span>}</> : `${y.revenue.ok ? '' : y.revenue.reason}. This is missing data, not zero.`}</span>
+      <a href="#years" className={onward}>Details and filings</a>
+      <button type="button" onClick={() => choose(null)} className={onward}>Clear</button>
+    </p>
+  )
+}
+
+/** Both charts with the year picker and the chosen year's figures. Drawn only while it is out, because a hidden chart has no size. */
+function Both({ report }: { report: CompanyReport }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [seen, setSeen] = useState(typeof document === 'undefined')
+  useLayoutEffect(() => {
+    const look = () => setSeen(box.current!.clientWidth > 0)
+    look()
+    // At once, before the charts inside measure themselves at nothing.
+    const sized = new ResizeObserver(() => flushSync(look))
+    sized.observe(box.current!)
+    return () => sized.disconnect()
+  }, [])
+  return <div ref={box} className="mb-10">{seen && <Charts report={report} />}<YearDetail report={report} /></div>
 }
 
 const show = (m: Metric) => (m.ok ? formatInr(m.value) : 'Not available')
 
-function YearTable({ report }: { report: CompanyReport }) {
+export function YearTable({ report }: { report: CompanyReport }) {
   const { years, filings } = report
   const { fy } = useYear()
-  const [open, setOpen] = useState(false)
-  useReveal((to) => to === 'yearly-figures', () => setOpen(true))
   // Narrow enough on a phone for revenue and profit to be seen together beside the pinned year.
   const cell = 'py-3 pr-6 max-sm:pr-4 align-top last:pr-0'
   const small = 'block text-note font-normal text-muted'
   const tone = (m: Metric) => (m.ok && m.value < 0 ? 'text-loss' : '')
   return (
-    <div id="yearly-figures" className="mt-4">
-      <h3><button type="button" data-folds aria-expanded={open} aria-controls="yearly-body" onClick={() => setOpen(!open)} className="button">{open ? 'Hide' : 'View'} yearly figures<Chevron open={open} size={16} /></button></h3>
-      <div id="yearly-body" hidden={!open} className="mt-5">
+    <Section id="yearly-figures" title="Yearly figures" note="As filed, in rupees. Nothing has been corrected.">
+      {years.length === 0 ? <p className="text-muted">There are no accounts in this dataset.</p> : <>
+      <Both report={report} />
       <p className="mb-3 text-note text-muted lg:hidden">Scroll the table sideways to see every column.</p>
       <div className="overflow-x-auto border-t border-ink" tabIndex={0} role="region" aria-label="Yearly figures">
         <table className="w-full min-w-[58rem] border-collapse text-left text-data">
@@ -96,7 +133,7 @@ function YearTable({ report }: { report: CompanyReport }) {
       <p className="mt-3 max-w-[80ch] text-note text-muted">
         Margin is profit divided by revenue. It does not depend on the unit, so it is shown even where the unit is in doubt. The filings do not say whether profit is before or after tax.
       </p>
-      </div>
-    </div>
+      </>}
+    </Section>
   )
 }

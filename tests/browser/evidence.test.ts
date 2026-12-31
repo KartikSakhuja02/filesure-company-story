@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { browserPath, until } from './browser'
-import { checkReferences, sizes, openAll, useSite } from './site'
+import { checkReferences, openAll, openMenu, sizes, useSite } from './site'
 
 const button = (name: string) => `[...document.querySelectorAll('button')].find((b) => b.checkVisibility() && (b.getAttribute('aria-label') ?? b.textContent).includes(${JSON.stringify(name)}))`
 const panelOpen = `document.querySelector('dialog.evidence').open`
@@ -35,13 +35,17 @@ describe.skipIf(!browserPath)('evidence panel in a real browser', () => {
 
     // Export opens over the panel, and its Escape closes only itself.
     await open()
+    await openMenu(page)
+    expect(await run(panelOpen)).toBe(true)
     await click(button('Export JSON'))
     await until('the export window', () => run(exportOpen))
     expect(await run(`document.querySelector('header dialog pre').textContent.length`)).toBeGreaterThan(1000)
     await press('Escape')
     await until('export to close', () => run(`!(${exportOpen})`))
     expect(await run(panelOpen)).toBe(true)
-    expect(await run(focused)).toContain('Export JSON')
+    // Export was chosen from the menu, which has closed, so focus is on the menu's button.
+    expect(await run(focused)).toBe('Report menu')
+    expect(await run(`document.querySelector('#report-menu').checkVisibility()`)).toBe(false)
 
     // Tab goes round the header and the panel, never the page behind.
     const visited: string[] = []
@@ -65,7 +69,7 @@ describe.skipIf(!browserPath)('evidence panel in a real browser', () => {
 
     // Search shows its matches while the panel is open, and Enter goes to them.
     await open()
-    if (width < 640) await click(`document.querySelector('header button[aria-controls="search-form"]')`)
+    await openMenu(page)
     await click(`document.getElementById('search')`)
     const still = await run('scrollY')
     for (const letter of 'loan') await type(letter)
@@ -78,16 +82,15 @@ describe.skipIf(!browserPath)('evidence panel in a real browser', () => {
     await until('the panel to make way', () => run(`!(${panelOpen})`))
     expect(await run(`(() => { const r = document.getElementById('register').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 100 })()`)).toBe(true)
     expect(await run(`document.querySelectorAll('#register tbody button').length`)).toBeGreaterThan(0)
-    // Focus is on the results, and the match count no longer covers the navigation.
+    // Focus is on the results, and the menu with the match count is out of the way.
     expect(await run(`document.activeElement === document.querySelector('#register [role=region]') && !${matches}.checkVisibility()`)).toBe(true)
 
     // A section link closes the panel and goes there.
     await open()
-    // On a phone the row of links scrolls, and a reader deep in the page swipes it back first.
-    await run(`(() => { const a = document.querySelector('header a[href="#figures"]'), row = a.closest('ul'); row.scrollLeft = a.offsetLeft - 60 })()`)
+    await openMenu(page)
     await click(`document.querySelector('header a[href="#figures"]')`)
     const at = `JSON.stringify({ open: ${panelOpen}, hash: location.hash, y: scrollY, top: document.getElementById('figures').getBoundingClientRect().top, focus: ${focused}.slice(0, 40), over: document.elementFromPoint(212, 83)?.outerHTML.slice(0, 90) })`
-    await until('the section', () => run(`!(${panelOpen}) && Math.abs(document.getElementById('figures').getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) < 3`)).catch(async (e) => { throw new Error(e.message + ' ' + await run(at)) })
+    await until('the section', () => run(`!(${panelOpen}) && Math.abs(document.getElementById('figures').getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) < 3 && !document.querySelector('#report-menu').checkVisibility()`)).catch(async (e) => { throw new Error(e.message + ' ' + await run(at)) })
     expect(page.problems).toEqual([])
   }, 60_000)
 

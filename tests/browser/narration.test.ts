@@ -32,17 +32,17 @@ const startOver = async (page: Page) => {
  * 'cloud' (no local voice), 'none' (no speech at all), 'late' (voices arrive after a second), 'silent' (never starts) or 'dies'.
  */
 const standIn = (mode = '') => `(() => {
-  window.told = []; window.cancels = 0
+  window.told = []; window.cancels = 0; window.lineTakes = 420
   if (${JSON.stringify(mode)} === 'none') { delete window.speechSynthesis; delete Window.prototype.speechSynthesis; Object.defineProperty(window, 'speechSynthesis', { value: undefined }); return }
   const mode = ${JSON.stringify(mode)}, began = performance.now(), heard = new Set()
-  const voices = [{ name: 'Cloud India', lang: 'en-IN', localService: false }, ...(mode === 'cloud' ? [] : [{ name: 'Local US', lang: 'en-US', localService: true }, { name: 'Local India', lang: 'en-IN', localService: true }])]
+  const voices = [{ name: 'Cloud India', lang: 'en-IN', localService: false }, ...(mode === 'cloud' ? [] : [{ name: 'Local US', voiceURI: 'us', lang: 'en-US', localService: true }, { name: 'Local India', voiceURI: 'india', lang: 'en-IN', localService: true }])]
   window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t } }
   let now = null
   const engine = {
     getVoices: () => (mode === 'late' && performance.now() - window.asked < 1000 ? [] : voices),
     addEventListener: (_, f) => { heard.add(f); window.asked ??= performance.now(); setTimeout(() => heard.forEach((g) => g()), 1050) }, removeEventListener: (_, f) => heard.delete(f),
     speak(u) { const row = { text: u.text, voice: u.voice?.name, at: performance.now(), done: false }; told.push(row); now = u; if (mode === 'silent') return
-      setTimeout(() => { if (now === u) u.onstart?.() }, 20); setTimeout(() => { if (now !== u) return; now = null; if (mode === 'dies' && told.length > 1) return u.onerror?.({ error: 'synthesis-failed' }); row.done = true; u.onend?.() }, 420) },
+      setTimeout(() => { if (now === u) u.onstart?.() }, 20); setTimeout(() => { if (now !== u) return; now = null; if (mode === 'dies' && told.length > 1) return u.onerror?.({ error: 'synthesis-failed' }); row.done = true; u.onend?.() }, window.lineTakes) },
     cancel() { cancels++; const u = now; now = null; if (u) setTimeout(() => u.onerror?.({ error: 'interrupted' })) },
   }
   if (mode === 'late') window.asked = performance.now() + 1e9
@@ -84,6 +84,8 @@ describe.skipIf(!browserPath)('the narration of any other company', () => {
   it.concurrent('says the line it was in again after a pause, and starts afresh in another scene', async () => {
     const page = await open(companies.losing)
     const { run, click, press } = page, first = scenesOf(companies.losing).map((s) => spoken(s.says[0]!))
+    // Long enough to be interrupted, even on a busy computer.
+    await run('window.lineTakes = 3000')
     await click(`document.querySelector('[data-narration]')`)
     await play(page)
     await until('the first line', () => run('told.length === 1'))
@@ -125,6 +127,42 @@ describe.skipIf(!browserPath)('the narration of any other company', () => {
     expect((await told(page)).slice(heard).map((t) => t.text)).toEqual(own.slice(0, (await told(page)).length - heard))
     expect(page.problems).toEqual([])
   }, 40_000)
+
+  it.concurrent.each([1280, 390])('lets the reader choose and hear a voice of the device, without talking over the story, at %i px', async (width) => {
+    const page = await open(companies.growing, '', true, width)
+    const { run, click, press } = page
+    // Nothing about voices is on the report itself.
+    expect(await run(`document.querySelector('[data-voice-choice]') === null`)).toBe(true)
+    await click(`document.querySelector('[data-narration]')`)
+    await until('a voice', () => run(`document.querySelector('[data-play]').textContent.includes('about')`))
+    await click(`document.querySelector('[data-play]')`)
+    await until('the first line', () => run('told.length > 0'))
+    const box = `document.querySelector('[data-voice-choice]')`, paused = `${film}.querySelector('[data-film-controls] [aria-label="Play"]') !== null`
+    await click(`${box}.querySelector('summary')`)
+    await until('the story to wait', () => run(paused))
+    // Only voices that stay on the device are offered.
+    expect(await run(`[...${box}.querySelectorAll('option')].map((o) => o.textContent)`)).toEqual(['Local India', 'Local US'])
+    expect(await run(`(() => { const r = ${box}.querySelector('div').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && [...${box}.querySelectorAll('summary, select, button')].every((e) => e.getBoundingClientRect().height >= 44) })()`)).toBe(true)
+    await run(`(() => { const s = ${box}.querySelector('select'); s.value = [...s.options].at(-1).value; s.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+    await click(`${box}.querySelector('button')`)
+    await until('the preview', () => run(`told.at(-1).text.startsWith('This is the voice') && told.at(-1).voice === 'Local US'`))
+    expect(await run(paused)).toBe(true)
+    // Escape closes the settings, not the story.
+    await run(`${box}.querySelector('select').focus()`)
+    await press('Escape')
+    expect(await run(`!${box}.open && !!${film}`)).toBe(true)
+    const before = await run<number>('told.length')
+    await click(`${film}.querySelector('[data-film-controls] [aria-label="Play"]')`)
+    await until('the story in the chosen voice', () => run(`told.length > ${before} && told.at(-1).voice === 'Local US' && !told.at(-1).text.startsWith('This is the voice')`))
+    // Leaving in the middle of a preview leaves nothing speaking.
+    await click(`${box}.querySelector('summary')`)
+    await click(`${box}.querySelector('button')`)
+    await run(`document.querySelector('[aria-label="Close the story"]').click()`)
+    const said = await run<number>('told.length')
+    await new Promise((r) => setTimeout(r, 900))
+    expect(await run('told.length')).toBe(said)
+    expect(page.problems).toEqual([])
+  }, 30_000)
 
   it.concurrent('drops a voice that was still being looked for when the company changed', async () => {
     const page = await open(companies.losing, 'late')

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { formatInr } from '../src/pipeline/format'
 import cues from '../src/story/narration/sample-cues.json'
 import { RECORDED_FROM, saysTheSame, trackFor, type Cue } from '../src/story/narration/track'
-import { findVoice, localVoice, say } from '../src/story/narration/voice'
+import { findVoice, localVoice, localVoices, pickVoice, say } from '../src/story/narration/voice'
 import { buildStory } from '../src/story/scenes'
 import { inWords, spoken, yearInWords } from '../src/story/spoken'
 import * as companies from './companies'
@@ -147,7 +147,21 @@ describe('the recording', () => {
 describe('the voice on the device', () => {
   const voice = (name: string, lang: string, localService: boolean) => ({ name, lang, localService, voiceURI: name, default: false }) as SpeechSynthesisVoice
   const cloud = voice('Cloud', 'en-IN', false), us = voice('US', 'en-US', true), india = voice('India', 'en_IN', true), hindi = voice('Hindi', 'hi-IN', true)
-  it('is English and local, India’s first, and never one that does not say it is local', () => {
+  it('puts natural voices first whatever their accent, and joke or robotic ones last', () => {
+    const [natural, plain, compact, joke] = [voice('Ava (Premium)', 'en-US', true), voice('Hazel', 'en-GB', true), voice('eSpeak English India', 'en-IN', true), voice('Zarvox', 'en-US', true)]
+    expect(localVoices([joke, compact, india, plain, natural, { ...cloud, name: 'Neerja Online (Natural)' }])).toEqual([natural, plain, india, compact])
+    expect(localVoices([joke])).toEqual([joke])
+  })
+  it('is the one picked, for as long as the device has it', () => {
+    pickVoice('US')
+    expect(localVoice([india, us])).toBe(us)
+    expect(localVoice([india])).toBe(india)
+    // A voice that is not local cannot be picked, whatever is asked for.
+    pickVoice('Cloud')
+    expect(localVoice([cloud, us])).toBe(us)
+    pickVoice(null)
+  })
+  it('is English and local, and never one that does not say it is local', () => {
     expect(localVoice([cloud, us, hindi, india])).toBe(india)
     expect(localVoice([cloud, us])).toBe(us)
     expect(localVoice([cloud, hindi, { ...us, localService: undefined } as unknown as SpeechSynthesisVoice])).toBeNull()

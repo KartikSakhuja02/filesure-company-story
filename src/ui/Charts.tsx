@@ -20,8 +20,9 @@ const TARGET = 44
 function useWidth() {
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(1200)
+  // In a part of the report that is put away there is nothing to measure.
   useLayoutEffect(() => {
-    const read = () => setWidth(ref.current!.clientWidth)
+    const read = () => { if (ref.current!.clientWidth) setWidth(ref.current!.clientWidth) }
     const seen = new ResizeObserver(read)
     read()
     seen.observe(ref.current!)
@@ -51,7 +52,7 @@ function Marker({ years }: { years: YearFigures[] }) {
 }
 
 /** Years without figures, hatched down both plots. Neighbours with the same reason share one band. */
-function Bands({ years, room }: { years: YearFigures[]; room: number }) {
+function Bands({ years, room, low }: { years: YearFigures[]; room: number; low: boolean }) {
   const bands: { from: number; count: number; text: string }[] = []
   years.forEach((y, i) => {
     if (y.revenue.ok || y.profit.ok) return
@@ -62,7 +63,7 @@ function Bands({ years, room }: { years: YearFigures[]; room: number }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-y-0" style={plot}>
       {bands.map((b) => (
-        <div key={b.from} data-band={years.slice(b.from, b.from + b.count).map((y) => y.fy).join(' ')} className="hatched absolute inset-y-0 flex justify-center pt-8"
+        <div key={b.from} data-band={years.slice(b.from, b.from + b.count).map((y) => y.fy).join(' ')} className={`hatched absolute inset-y-0 flex justify-center ${low && b.count * room >= 90 ? 'pt-14' : 'pt-8'}`}
           style={{ left: `${(b.from / years.length) * 100}%`, width: `${(b.count / years.length) * 100}%` }}>
           <span className={`h-fit bg-paper text-center text-note text-muted ${b.count * room >= 90 ? 'px-2 py-1' : 'px-px py-1.5 leading-4 whitespace-nowrap [writing-mode:vertical-rl] rotate-180'}`}>{b.text}</span>
         </div>
@@ -75,16 +76,19 @@ type Scale = ReturnType<typeof moneyScale>
 interface Label { text: string; note?: string }
 interface Point { year: YearFigures; label: string; revenue: number | null; filed: number | null; profit: number | null; revenueLabel: Label | null; profitLabel: Label | null }
 
-/** Revenue above profit: one set of years, each with its own scale, labelled in place instead of by a legend. */
-export function Charts({ report }: { report: CompanyReport }) {
+/**
+ * Revenue above profit: one set of years, each with its own scale, labelled in place instead of by a legend.
+ * With `only`, one of the two by itself, and no year picker.
+ */
+export function Charts({ report, only }: { report: CompanyReport; only?: 'revenue' | 'profit' }) {
   const { years } = report
   const { fy, choose } = useYear()
   const { ref, width } = useWidth()
   const room = (width - plot.left - plot.right) / years.length
   const wide = width >= 592, roomy = room >= 104
   // The picker is the charts' axis only where every year gets a full-size target.
-  const aligned = wide && room >= TARGET
-  const [revenueHeight, profitHeight] = wide ? [308, aligned ? 232 : 260] : [252, 220]
+  const aligned = !only && wide && room >= TARGET
+  const [revenueHeight, profitHeight] = only ? [wide ? 244 : 208, wide ? 244 : 208] : wide ? [204, aligned ? 172 : 200] : [208, 200]
   const at = years.findIndex((y) => y.fy === fy), last = years.findLastIndex((y) => y.state === 'reported')
 
   // Every year is labelled where there is room. Otherwise: the chosen year, doubtful values, the latest, then losses.
@@ -133,14 +137,15 @@ export function Charts({ report }: { report: CompanyReport }) {
   )
   const axis = <XAxis dataKey="label" scale="band" height={axisHeight} tick={<YearTick size={size} oneLine={oneLine} shown={ticks} chosen={fy} />} tickLine={false} axisLine={false} interval={0} />
   const unseen = { stroke: 'none', isAnimationActive: false, activeDot: false } as const
-  const margin = { top: 34, right: plot.right, left: 0, bottom: 4 }
+  // A note under the amount makes the label taller, and the highest point must still have room for it.
+  const margin = { top: data.some((d) => d.revenueLabel?.note) ? 44 : 34, right: plot.right, left: 0, bottom: 4 }
 
   return (
     <div ref={ref}>
-      <h3 className="text-data font-semibold">Revenue</h3>
+      {!only && <h3 className="mt-1 text-data font-semibold">Revenue</h3>}
       <div data-years data-plots onClick={pick} className="relative cursor-pointer">
-        <Bands years={years} room={room} />
-        <Plot height={revenueHeight} label={`Line chart of revenue by financial year.${missing}${doubtful} The table below holds the same figures.`}>
+        <Bands years={years} room={room} low={!!only} />
+        {only !== 'profit' && <Plot key="revenue" height={revenueHeight} label={`Line chart of revenue by financial year.${missing}${doubtful} The yearly figures in the full report hold the same figures.`}>
           <ResponsiveContainer>
             <ComposedChart data={data} margin={margin}>
               {shared(revenueScale)}
@@ -148,15 +153,15 @@ export function Charts({ report }: { report: CompanyReport }) {
               <ReferenceLine y={0} stroke={INK.ink} strokeWidth={1} />
               <Line dataKey="revenue" className="trend" stroke={INK.ink} strokeWidth={wide ? 3 : 2.5} strokeLinejoin="round" connectNulls={false} isAnimationActive={false}
                 dot={{ r: room < 20 ? 3 : wide ? 5 : 4, fill: INK.ink, stroke: INK.paper, strokeWidth: 2 }} activeDot={{ r: 6, fill: INK.ink }}>
-                <LabelList dataKey="revenue" content={<RevenueLabel of="revenue" data={data} size={size} frame={width} tight={room < 58} last={last} />} />
+                <LabelList dataKey="revenue" content={<RevenueLabel of="revenue" data={data} size={size} frame={width} tight={room < 58} last={last} floor={revenueHeight - margin.bottom - axisHeight} />} />
               </Line>
               {/* The value as filed, whose unit is in doubt. It never joins the trend. */}
-              <Line dataKey="filed" {...unseen} dot={{ r: wide ? 5 : 4, fill: INK.paper, stroke: INK.doubt, strokeWidth: 2 }}><LabelList dataKey="filed" content={<RevenueLabel of="filed" data={data} size={size} frame={width} tight={room < 58} last={last} />} /></Line>
+              <Line dataKey="filed" {...unseen} dot={{ r: wide ? 5 : 4, fill: INK.paper, stroke: INK.doubt, strokeWidth: 2 }}><LabelList dataKey="filed" content={<RevenueLabel of="filed" data={data} size={size} frame={width} tight={room < 58} last={last} floor={revenueHeight - margin.bottom - axisHeight} />} /></Line>
             </ComposedChart>
           </ResponsiveContainer>
-        </Plot>
-        <h3 className="relative mt-5 w-fit bg-paper pr-2 text-data font-semibold">Profit or loss, as filed</h3>
-        <Plot height={profitHeight} label={`Column chart of profit or loss by financial year.${missing}${doubtful} The table below holds the same figures.`}>
+        </Plot>}
+        {!only && <h3 className="relative mt-1 w-fit bg-paper pr-2 text-data font-semibold">Profit or loss, as filed</h3>}
+        {only !== 'revenue' && <Plot key="profit" height={profitHeight} label={`Column chart of profit or loss by financial year.${missing}${doubtful} The yearly figures in the full report hold the same figures.`}>
           <ResponsiveContainer>
             <ComposedChart data={data} margin={profitMargin}>
               {shared(profitScale, foot)}
@@ -169,10 +174,10 @@ export function Charts({ report }: { report: CompanyReport }) {
               </Bar>
             </ComposedChart>
           </ResponsiveContainer>
-        </Plot>
+        </Plot>}
         <Marker years={years} />
       </div>
-      <YearPicker years={years} aligned={aligned} />
+      {!only && <YearPicker years={years} aligned={aligned} />}
     </div>
   )
 }
@@ -203,13 +208,15 @@ const inside = (centre: number, label: Label, size: number, frame: number) => {
 }
 
 /** Beside the line, never on it: left of a rising line, right of a falling one, under a low point. Close columns centre them all. */
-function RevenueLabel({ x = 0, y = 0, width = 0, index = 0, data, size, frame, last, of, tight }: LabelProps & { last: number; tight: boolean; of: 'revenue' | 'filed' }) {
+function RevenueLabel({ x = 0, y = 0, width = 0, index = 0, data, size, frame, last, of, tight, floor }: LabelProps & { last: number; floor: number; tight: boolean; of: 'revenue' | 'filed' }) {
   const d = data[index], label = d?.revenueLabel
   if (!d || !label || d[of] === null) return null
   const own = d.revenue ?? 0, before = data[index - 1]?.revenue ?? null, after = data[index + 1]?.revenue ?? null
   const joined = d.revenue !== null, up = joined && after !== null && after > own, down = joined && before !== null && before > own
   const anchor = tight || up === down || (down && index === data.length - 1) ? 'middle' : up ? 'end' : 'start'
-  const under = up && down, big = index === last ? size + 3 : size, middle = Number(x) + Number(width) / 2
+  // The last amount goes under the end of a falling line, where there is room above the axis.
+  const falling = !tight && down && index === data.length - 1 && Number(y) + 28 < floor
+  const under = (up && down) || falling, big = index === last ? size + 3 : size, middle = Number(x) + Number(width) / 2
   const centre = anchor === 'middle' ? inside(middle, label, big, frame) : middle + (anchor === 'end' ? 6 : -6)
   const top = under ? Number(y) + 22 : Number(y) - 12 - (label.note ? 14 : 0)
   return (

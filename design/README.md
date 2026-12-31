@@ -14,7 +14,7 @@ Each colour has one meaning. Contrast is measured against the page background.
 | Doubt | `#8a4b00` | Anything uncertain or worth checking | 6.5 |
 | Loss | `#b42318` | Losses and the negative margins they cause | 6.2 |
 
-The opening uses the same meanings on ledger green, `#0c3a35`: text `#f1f5f1`, supporting text `#b9cec8`, evidence `#a9ded4`, doubt `#f2b25c`, loss `#ffb3a7`. All are at least 4.5 to 1 against the green, checked by a test. Green is the brand. It says nothing about the company's finances.
+The summary band uses the same meanings on ledger green, `#0c3a35`: text `#f1f5f1`, supporting text `#b9cec8`, evidence `#a9ded4`, doubt `#f2b25c`, loss `#ffb3a7`. All are at least 4.5 to 1 against the green, checked by a test. Green is the brand. It says nothing about the company's finances.
 
 A fall in revenue stays in ink, because it is not a loss. Doubt also has a hollow marker or a written label, so it never depends on colour alone.
 
@@ -22,22 +22,29 @@ A fall in revenue stays in ink, because it is not a loss. Doubt also has a hollo
 
 | Font | Used for |
 |---|---|
-| Source Serif 4 | Company name, conclusions, section and item headings |
+| Source Serif 4 | Company name, headline figures, the two sentences, section and item headings |
 | Inter | Body text, figures and tables |
 | Spline Sans Mono | Filing IDs and source records |
 
-All three are bundled locally. The opening sets the serif in its display cut, and the sections below in its text cut.
+All three are bundled locally. The summary sets the serif in its display cut, and the sections below in its text cut.
 
-## The opening and the filing strip
+## The summary
+
+- A band of ledger green holds the name, three figures, two sentences and the story button. Paper starts below it, with the attention list beside the chart.
+- The three figures share one size. Nothing else on the page competes with them. Ochre marks the issue count only when there is something to review.
+- At 1440 by 900 the first screen reaches the chart. At 390 by 844 it reaches the title of the main warning.
+- The parts of the full report are one row of choices, not a stack of accordions.
+
+## The filing strip
+
+It opens with the register.
 
 - One mark for each filing ID, one stroke for each source row, one point under the line for each filing date. So the three counts can be seen.
 - Marks are evenly spaced in filing order, not placed on a time scale. Tall marks are accounts and short ones are other filings. Height is never an amount, and the page says so.
 - Only filings that differ carry a word: repeated rows, replaced, revised, or a unit in doubt. A bracket joins two filings that are out of order.
-- From 1024 px, a line joins the doubtful figure and the latest revenue to their filings. Its ends are measured on the page.
 - With too little room, the strip scrolls sideways instead of shrinking. It opens at the latest filings and stops at whole marks. The note on a bracket then sits below it, outside the part that scrolls.
 - The line above the marks keeps its height whatever it says, so describing or opening a filing never moves them.
 - Each calendar year leads to the same year in the timeline. It does not change the marked financial year.
-- Below the strip there are three areas: the conclusion, the main caveat, and the latest revenue and profit. Directors are in People and capital.
 - `src/ui/filings.ts` holds what each mark means.
 - An ID over 16 characters takes more lines, not a wider mark.
 
@@ -64,7 +71,7 @@ One sheet of paper on ledger green takes the file. The sheet ends with the priva
 - Year labels thin out when they would touch. They count back from the latest, and the chosen year always shows.
 - The years under the charts are their axis and a picker. A chosen year is marked in both charts, the table, timeline and register. A solid tag means the filing is labelled with that year. An outlined tag means it has no year label and was filed during it.
 - Charts are drawn once, when first seen. Only the line and columns move. Points, values and axes are there from the start.
-- Lines and shapes are drawn once, when first seen: the opening (under 600ms), the rule above each section, the timeline and the charts. Text and values never fade in, and figures never move.
+- Lines and shapes are drawn once, when first seen: the rule above the headline figures (under 600ms), the rule above each section, the timeline and the charts. Text and values never fade in, and figures never move.
 - Other motion answers the reader: hover and focus (120ms), opening a finding (220ms), the evidence panel (360ms), and a brief tint on a point reached by a link. One easing curve is used throughout.
 - All of it is off when the device asks for reduced motion.
 - Light theme only.

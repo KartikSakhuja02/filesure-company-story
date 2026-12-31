@@ -8,6 +8,7 @@ import { NarrationSwitch } from '../ui/NarrationSwitch'
 import { AHEAD, DRAWN, LEAD, LOOKING, NOTICED, NUDGE, pace, PATIENCE, TAIL } from './narration/pace'
 import { BLOCKED, BROKEN, canRetry, type Narration } from './narration/useNarration'
 import { say, type Speech } from './narration/voice'
+import { VoiceChoice } from './VoiceChoice'
 import { together, type Story } from './scenes'
 import { SETTLED, Stage, type Size } from './Stage'
 import './film.css'
@@ -231,7 +232,10 @@ export default function Film({ report, story, narration, sample, onClose }: { re
     <div ref={root} data-film role="dialog" aria-modal="true" aria-label={`The story of ${report.company}`} onKeyDown={onKey} className="board" data-still={still || undefined}>
       <div data-film-bar>
         <p className="min-w-0 truncate"><span className="font-serif text-item">FileSure</span><span className="ml-4 text-data text-muted max-sm:hidden">{report.company}{sample && ' · Sample data'}</span></p>
-        <button type="button" onClick={() => onClose()} className="button min-h-11 shrink-0" aria-label="Close the story"><span>Skip to report</span><X size={18} aria-hidden /></button>
+        <div className="flex shrink-0 items-center gap-2">
+          {mode === 'device' && <VoiceChoice quiet={running} onOpen={() => setPlaying(false)} />}
+          <button type="button" onClick={() => onClose()} className="button min-h-11 shrink-0" aria-label="Close the story"><span>Skip to report</span><X size={18} aria-hidden /></button>
+        </div>
       </div>
 
       <div ref={stage} data-film-stage onPointerDown={(e) => { press.current = { x: e.clientX, y: e.clientY } }} onPointerUp={onUp} onPointerCancel={() => { press.current = null }}>

@@ -67,19 +67,19 @@ const superseded = (r: CompanyReport, fy: string) => r.filings.filter((f) => f.k
 export function YearDetail({ report }: { report: CompanyReport }) {
   const { fy, choose } = useYear()
   const y = report.years.find((x) => x.fy === fy)
-  const frame = 'mt-5 min-h-[28rem] border-y border-ink py-5 sm:min-h-[19.5rem] lg:min-h-[14.5rem]'
+  const frame = 'mt-3 min-h-[28rem] border-y border-line py-4 sm:min-h-[19.5rem] lg:min-h-[18.75rem] min-[75rem]:min-h-[17rem]'
   if (!y) {
     const notes = yearNotes(report), more = notes.length - 3
     return (
-      <div data-year-detail className="mt-4 border-t border-line pt-3">
+      <div data-year-detail className="mt-1 flex flex-wrap items-center gap-x-6">
         <h3 className="sr-only">All years</h3>
-        <p className="text-data text-muted">Choose a year to see its figures and filings.{notes.length > 0 && ' Read with care:'}</p>
+        <p className="py-1.5 text-note text-muted">{notes.length > 0 ? 'Read with care:' : 'Choose a year for its figures.'}</p>
         {notes.length > 0 && (
           <ul className="flex flex-wrap gap-x-6">
             {notes.slice(0, 3).map(({ y: x, text }) => (
-              <li key={x.fy}><button type="button" onClick={() => choose(x.fy)} className="touch min-h-8 text-left text-data"><span className="font-semibold underline decoration-control underline-offset-4">FY {x.fy}</span> <span className={x.state === 'suspect' ? 'text-doubt' : 'text-muted'}>{text}</span></button></li>
+              <li key={x.fy}><button type="button" onClick={() => choose(x.fy)} className="touch min-h-8 text-left text-note"><span className="font-semibold underline decoration-control underline-offset-4">FY {x.fy}</span> <span className={x.state === 'suspect' ? 'text-doubt' : 'text-muted'}>{text}</span></button></li>
             ))}
-            {more > 0 && <li className="py-1.5 text-data text-muted">and {more} more</li>}
+            {more > 0 && <li className="py-1.5 text-note text-muted">and {more} more</li>}
           </ul>
         )}
       </div>

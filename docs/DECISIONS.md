@@ -154,6 +154,20 @@ Checks with other companies' records found problems the sample could not show:
 | The doubtful figure is ringed on its own document, as filed | It shows the doubt without plotting the value beside trusted ones | The film does not show its size on the chart |
 | The film is a layer over the page, not a native modal | The evidence panel has to open above it | Focus is kept inside by making the page behind inert |
 
+## Summary first
+
+A first-time reader found the report overwhelming, though much of it already started closed.
+
+| Choice | Why | Cost |
+|---|---|---|
+| The page is a summary, with everything else in **Explore the full report** | A busy reader wants the figures, their direction and what to doubt. At 1440 px explanatory text fell from 424 words to about 170, and the page from 4,280 px to about 1,400 | The timeline, table and register take one press |
+| One part of the report opens at a time | Six open sections would bring back the long page. **Show everything** is there for reading through or searching with the browser | Comparing two parts means opening everything |
+| The second sentence is always the main reason for care | Folding the findings away must not hide a serious one | Good news never gets both sentences |
+| Profit is compared in words, not as a percentage | A rate from or to a loss means nothing | The reader does the sum |
+| "Sources" replaces filing IDs on the summary | IDs mean nothing to most readers. The panel still names every filing | One press to see an ID |
+| The filing strip moved to the register, and its two hanging lines were removed | It explains the record, not the company | The opening is less distinctive |
+| Milestones are chosen by fixed rules, at most five | The incorporation, first and latest usable accounts, last loss and largest share issue answer "what happened" for most records | Other filings are only in the timeline |
+
 ## Narration
 
 | Choice | Why | Cost |
@@ -162,6 +176,8 @@ Checks with other companies' records found problems the sample could not show:
 | A recording for the sample, the device's voice for the rest | The sample can sound its best. An uploaded record must not leave the device | Uploads sound different from one device to another |
 | The recording is matched by the file's hash and by its words | A company with the same name, or a changed sample, would otherwise hear someone else's figures | A change to the sample's wording needs a new recording. Until then the device reads it |
 | Only voices that report `localService` | Many browser voices send the words to a server | Some devices get captions only |
+| Local voices are ranked by quality, then accent | Being Indian English does not make a voice natural. Only its name says how good it is | A good voice with a plain name can be missed, so the reader can choose |
+| The choice of voice is in the player | It matters only to someone listening, and only with a device voice | It cannot be set before the story opens |
 | Pausing a device voice repeats its line | Browsers pause speech unreliably, and some never resume | A few words are heard twice |
 | Timers watch the voice | Some browsers never announce that a line ended, and the story would freeze | A very slow voice could be given up on |
 | The recording is made ready when narration is turned on, not when the story opens | Reading the file took over 2 seconds on a busy computer, and counted against a 5 second limit for the sound to start. A slow start was taken for a failure | The file is held in memory while that company is open |

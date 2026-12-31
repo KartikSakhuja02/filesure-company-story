@@ -67,10 +67,15 @@ describe('source attribution', () => {
     const flagged = r.timeline.filter((e) => e.findingKeys.some((k) => k.startsWith('loan-order-'))).map((e) => e.filing.id)
     expect(flagged).toEqual(['S1190', 'S1102'])
   })
-  it('gives one growth comparison in the opening, with the filings of both its years', () => {
-    const opening = page(JSON.parse(readFileSync(DATA, 'utf8'))).split('id="overview"')[1]!.split('</section>')[0]!
-    expect(opening.match(/data-filings="([^"]+)"/)![1]!.split(' ')).toEqual(expect.arrayContaining(['S1042', 'S1266']))
-    expect(opening).not.toContain('76.3%')
+  it('gives each growth comparison in the summary the filings of both its years', () => {
+    const whole = page(JSON.parse(readFileSync(DATA, 'utf8'))), opening = whole.split('id="overview"')[1]!.split('</section>')[0]!
+    const sources = (html: string) => html.match(/data-filings="([^"]+)"/)![1]!.split(' ')
+    // The long comparison is in the full account.
+    expect(sources(whole.split('id="story"')[1]!)).toEqual(expect.arrayContaining(['S1042', 'S1266', 'S1129', 'S1239']))
+    // The shorter comparison is never called yearly, because a year between is set aside.
+    expect(sources(opening).sort()).toEqual(['S1204', 'S1266'])
+    expect(text(opening)).toMatch(/Compared with\s+FY 2022-23\s*, revenue rose 76\.3%/)
+    expect(opening).not.toMatch(/year.on.year/i)
   })
   it('names every director, past and present, in People and capital with the filings behind each', () => {
     const html = page(JSON.parse(readFileSync(DATA, 'utf8')))
@@ -118,13 +123,14 @@ describe('reconciliation and calculation use', () => {
 
 describe('missing and zero values', () => {
   it('describes missing years in the chart labels', () => {
-    expect(page(JSON.parse(readFileSync(DATA, 'utf8'))).match(/FY 2020-21 has no value: No accounts are labelled FY 2020-21\./g)).toHaveLength(2)
+    expect(page(JSON.parse(readFileSync(DATA, 'utf8'))).match(/FY 2020-21 has no value: No accounts are labelled FY 2020-21\./g)).toHaveLength(3)
   })
   it('says an empty dataset is empty, without zeros or broken phrases', () => {
     const out = text(page(company()))
     expect(out).toContain('This file has no filings, so there is no story to play.')
     expect(out).toContain('There are no filings in this dataset.')
-    expect(out).toContain('Revenue Not available')
+    expect(out).toContain('This file has no accounts, so there is no revenue or profit to show.')
+    expect(out).not.toContain('Not available')
     // Directors, shareholders, capital and loans each say so in People and capital.
     expect(out.slice(out.lastIndexOf('People and capital')).match(/Nothing filed\./g)).toHaveLength(4)
     expect(out).not.toMatch(/date unreadable|“”|No serious inconsistencies/)

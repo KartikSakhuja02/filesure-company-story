@@ -73,6 +73,9 @@ describe('the line to a side panel', () => {
     expect(x).toBeLessThan(985)
     expect(y <= 417 || y >= 563).toBe(true)
   })
+  it('is left out when every way is through other text', () => {
+    expect(line([{ left: 300, right: 1100, top: 0, bottom: 900 }])).toBe('')
+  })
   it('goes round a figure instead of through it', () => {
     expect(line([{ left: 670, right: 800, top: 430, bottom: 465 }])).toBe('M1010 463 H992 V468 H440 V420')
   })

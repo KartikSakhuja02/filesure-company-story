@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { amountParts, mainCaveat } from '../src/ui/caveat'
 import { countText, filingRecord, markText } from '../src/ui/filings'
-import { hangLines, type Hang } from '../src/ui/hang'
 import { legalName, longestLine } from '../src/ui/names'
 import { accounts, company, reportFor } from './helpers'
 
@@ -69,28 +68,6 @@ describe('the caveat in the opening', () => {
   it('splits an amount from its scale without losing a character that matters', () => {
     expect(amountParts('-₹22.6 lakh')).toEqual({ number: '-₹22.6', scale: 'lakh' })
     expect(amountParts('₹45,000')).toEqual({ number: '₹45,000', scale: null })
-  })
-})
-
-describe('lines from marks to facts', () => {
-  const at = (x: number, left: number, right: number, top = 200): Hang => ({ x, y: 100, block: { left, right, top } })
-  it('drops straight when the fact is below, and turns once when it is not', () => {
-    expect(hangLines(at(900, 400, 600), at(1000, 700, 1100, 250))).toEqual({ doubt: { d: 'M900 100V200H600', length: 400 }, latest: { d: 'M1000 100V250', length: 150 } })
-    expect(hangLines(at(10, 400, 600), null).doubt!.d).toBe('M10 100V200H400')
-    expect(hangLines(null, null)).toEqual({ doubt: null, latest: null })
-  })
-  it('never lets the two cross, wherever the filings fall', () => {
-    const segments = (d: string) => { const p: [number, number][] = []; for (const [, c, a, b] of d.matchAll(/([MVH])([\d.]+)(?: ([\d.]+))?/g)) { const [x, y] = p.at(-1) ?? [0, 0]; p.push(c === 'M' ? [+a!, +b!] : c === 'V' ? [x, +a!] : [+a!, y]) } return p.slice(1).map((q, i) => [p[i]!, q] as const) }
-    for (let a = 0; a <= 1300; a += 65) for (let b = 0; b <= 1300; b += 65) {
-      if (a === b) continue
-      const { doubt, latest } = hangLines(at(a, 500, 800), at(b, 860, 1300, 260))
-      expect(latest).not.toBeNull()
-      if (!doubt) { expect(a).toBeGreaterThan(b); continue }
-      for (const [p, q] of segments(doubt.d)) for (const [s, t] of segments(latest!.d)) {
-        const meet = Math.max(Math.min(p[0], q[0]), Math.min(s[0], t[0])) <= Math.min(Math.max(p[0], q[0]), Math.max(s[0], t[0])) && Math.max(Math.min(p[1], q[1]), Math.min(s[1], t[1])) <= Math.min(Math.max(p[1], q[1]), Math.max(s[1], t[1]))
-        expect(meet, `${a} ${b}`).toBe(false)
-      }
-    }
   })
 })
 

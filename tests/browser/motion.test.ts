@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { analyseText } from '../../src/pipeline'
 import { browserPath, pause, until } from './browser'
-import { sizes, openAll, useSite } from './site'
+import { openAll, openMenu, sizes, useSite } from './site'
 
 const text = readFileSync('Filings/filings.json', 'utf8')
 const source = JSON.parse(text).filings as { id: string; filed: string }[]
@@ -73,6 +73,7 @@ describe.skipIf(!browserPath)('timeline and page motion in a real browser', () =
     await until('the opening to end', () => run(`!document.querySelector('[data-opening]')`))
 
     // The records are opened from the top of the page, before their lines have been drawn.
+    await run(`document.querySelector('[data-show-all]').click()`)
     await run(`document.querySelector('[data-all-records]').click()`)
     // Further down, lines are still waiting. The words beside them are not.
     expect(await run(states('spine'))).toContain('waiting')
@@ -93,7 +94,7 @@ describe.skipIf(!browserPath)('timeline and page motion in a real browser', () =
       expect(plays[0].names).toEqual(['grow', 'settle', 'settle-marker'])
       expect(plays[0].delays).toEqual(plays[0].delays.map((_: number, i: number) => Math.min(i, 8) * 80))
     }
-    expect(Object.keys(seen.rules).sort()).toEqual(['checks', 'figures', 'people', 'register', 'story', 'timeline'])
+    expect(Object.keys(seen.rules).sort()).toEqual(['checks', 'people', 'register', 'story', 'timeline', 'yearly-figures'])
     for (const [id, plays] of Object.entries(seen.rules)) { expect(plays, id).toHaveLength(1); expect(plays[0].problems, id).toEqual([]); expect(plays[0].names).toContain('rule') }
 
     // Filtering brings years back finished.
@@ -111,6 +112,7 @@ describe.skipIf(!browserPath)('timeline and page motion in a real browser', () =
     expect(await run('window.seen.openings.map((o) => o.names.length + o.end)')).toEqual([0])
     expect(await run(`[...new Set([...${states('spine')}, ...${states('rule')}])].join()`)).toBe('done')
     expect(await run('getComputedStyle(document.documentElement).scrollBehavior')).toBe('auto')
+    await run(`document.querySelector('[data-part="checks"]').click()`)
     const closed = findings.at(0)!.key
     await run(`${toggle(closed)}.click()`)
     await until('the finding to open', () => run(`${toggle(closed)}.getAttribute('aria-expanded') === 'true' && ${fold(closed)}.checkVisibility()`))
@@ -151,6 +153,7 @@ describe.skipIf(!browserPath)('timeline and page motion in a real browser', () =
     await page.send('Animation.setPlaybackRate', { playbackRate: 0.1 })
     const first = findings[0]!
     const button = toggle(first.key), body = fold(first.key)
+    await run(`document.querySelector('[data-part="checks"]').click()`)
     await run(`${button}.scrollIntoView({ block: 'center', behavior: 'instant' }); ${button}.focus()`)
     // It starts closed.
     expect(await run(`${button}.getAttribute('aria-expanded') + getComputedStyle(${body}).display`)).toBe('falsenone')
@@ -206,21 +209,32 @@ describe.skipIf(!browserPath)('timeline and page motion in a real browser', () =
     const page = await site.open(width, height)
     await page.run(openAll)
     const { run, move, press } = page
+    // Charts and strips take their size as the next frames are drawn, which moves what is below them. A headless browser draws none until asked.
+    await run(`(async () => { for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame) })()`)
+    expect(await run(`!!document.querySelector('#years input')`)).toBe(true)
     const centre = (e: string) => run<{ x: number; y: number }>(`(() => { const r = (${e}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })()`)
     const row = `document.querySelector('#register tbody tr:nth-child(2)')`
     const reference = `${row}.querySelector('button')`
     const colour = (e: string) => run<string>(`getComputedStyle(${e}).backgroundColor`)
     const show = (e: string) => run(`${e}.scrollIntoView({ block: 'center', behavior: 'instant' })`)
     await show(row)
+    // The mouse is still where it chose the company, which can be on this very row.
+    await move(2, height - 2)
+    await until('the row to rest', () => run(`!${row}.matches(':hover')`))
     const plain = [await colour(`${row}.cells[2]`), await colour(`${reference}.firstElementChild`)]
 
     if (width >= 768) {
       const p = await centre(reference)
       await move(p.x, p.y)
       await until('the row and its reference to answer', async () => (await colour(`${row}.cells[2]`)) !== plain[0] && (await colour(`${reference}.firstElementChild`)) !== plain[1])
-      const link = await centre(`document.querySelector('header nav a[href="#figures"]')`)
+      // The way to the financials is in the report menu, and answers there.
+      await openMenu(page)
+      const financials = `document.querySelector('header nav a[href="#figures"]')`
+      const before = await colour(financials), link = await centre(financials)
       await move(link.x, link.y)
-      await until('the link to be underlined', () => run(`getComputedStyle(document.querySelector('header nav a[href="#figures"]'), '::after').scale === '1'`))
+      await until('the link to answer', async () => (await colour(financials)) !== before)
+      await press('Escape')
+      expect(await run(`document.querySelector('#report-menu').checkVisibility() + document.activeElement.getAttribute('aria-controls')`)).toBe('falsereport-menu')
       await move(2, height - 2)
     }
 
@@ -235,13 +249,21 @@ describe.skipIf(!browserPath)('timeline and page motion in a real browser', () =
     // On a touch screen each control takes a fingertip, and a tap reaches the one it is aimed at.
     await page.send('Emulation.setTouchEmulationEnabled', { enabled: true })
     await until('touch', () => run(`matchMedia('(pointer: coarse)').matches`))
-    const misses = await run<string[]>(`[...document.querySelectorAll('main button[aria-label^="Open filing"], main button[data-filings], #timeline [aria-pressed], main a[href^="#finding"], header nav a, header button')].flatMap((e) => {
+    const misses = (controls: string) => run<string[]>(`[...document.querySelectorAll('${controls}')].flatMap((e) => {
       if (!e.checkVisibility()) return []
       e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
       const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, area = getComputedStyle(e, '::after'), tall = e.matches('.touch') ? parseFloat(area.height) : r.height
       return [...(tall >= 44 ? [] : ['only ' + tall + ' high: ' + e.textContent]), ...(e.contains(document.elementFromPoint(x, y)) ? [] : ['covered: ' + e.textContent])]
     })`)
-    expect(misses).toEqual([])
+    expect(await misses('main button[aria-label^="Open filing"], main button[data-filings], #timeline [aria-pressed], main a[href^="#finding"], header button')).toEqual([])
+    // The one small control on the green, tapped just inside the top and bottom of its area.
+    const sources = `document.querySelector('[data-cover] [data-filings]')`
+    await show(sources)
+    expect(await run(`(() => { const r = ${sources}.getBoundingClientRect(), y = r.top + r.height / 2; return [-21, 21].map((d) => document.elementFromPoint(r.left + r.width / 2, y + d) === ${sources}) })()`)).toEqual([true, true])
+    await openMenu(page)
+    expect(await run(`document.querySelectorAll('header nav a').length`)).toBe(7)
+    expect(await misses('header nav a, header button, header input')).toEqual([])
+    await press('Escape')
     expect(await run('document.documentElement.scrollWidth <= innerWidth')).toBe(true)
     await show(reference)
     const spot = await centre(reference)

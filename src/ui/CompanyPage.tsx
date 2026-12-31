@@ -1,19 +1,23 @@
+import { ArrowRight } from 'lucide-react'
 import { Component, lazy, Suspense, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import type { CompanyReport } from '../pipeline'
+import { plural } from '../pipeline/format'
 import { isSerious } from '../pipeline/story'
 import { useNarration } from '../story/narration/useNarration'
 import { buildStory } from '../story/scenes'
 import { storyClaim } from './claims'
-import { Evidence, PointLink, Prose, Section } from './common'
+import { Evidence, PointLink, Prose, Section, SourceLink } from './common'
 import { EvidenceProvider } from './EvidencePanel'
-import { Figures } from './Figures'
+import { Explore, type Panel } from './Explore'
+import { Figures, YearTable } from './Figures'
 import { Findings } from './Findings'
 import { Header } from './Header'
-import { Opening } from './Opening'
 import { People } from './People'
 import { Register } from './Register'
 import { reveal, useRevealingLinks } from './reveal'
+import { brief } from './brief'
+import { History, onward, Summary, Warning } from './Summary'
 import { Timeline } from './Timeline'
 import { YearProvider } from './YearSelection'
 
@@ -48,22 +52,30 @@ export function CompanyPage({ report: r, file, onChange, onStartOver }: { report
     ;(target?.querySelector<HTMLElement>('h1[tabindex], h2[tabindex]') ?? target)?.focus({ preventScroll: true })
   }
 
+  const filings = useMemo(() => new Set(r.timeline.map((e) => e.filing.id)).size, [r])
+  const panels: Panel[] = [
+    { id: 'yearly-figures', title: 'Yearly figures', about: r.years.length ? plural(r.years.length, 'financial year') : 'No accounts', body: <YearTable report={r} /> },
+    { id: 'timeline', title: 'Timeline', about: plural(filings, 'filing'), body: <Section id="timeline" title="Timeline" note="By the year each document was filed. The records do not say when the events themselves happened."><History report={r} /><Timeline report={r} /></Section> },
+    { id: 'checks', title: 'Findings', about: plural(r.findings.length, 'point'), body: <Findings report={r} /> },
+    { id: 'story', title: 'Full account', about: 'The history in words', body: <FullAccount report={r} /> },
+    { id: 'people', title: 'People and capital', about: 'Directors, shares, loans', body: <Section id="people" title="People and capital" note="Directors, shareholder counts, share capital and loans."><People report={r} /></Section> },
+    { id: 'register', title: 'Filing register', about: plural(r.filings.length, 'source row'), body: <Register report={r} query={query} onQuery={setQuery} /> },
+  ]
+
   return (
     <EvidenceProvider report={r}><YearProvider>
-      <div inert={playing}>
-        <Header report={r} serious={r.findings.filter(isSerious).length} query={query} onQuery={setQuery} onUpload={onChange} />
+      <div inert={playing} data-report>
+        <Header report={r} serious={r.findings.filter(isSerious).length} query={query} onQuery={setQuery} origin={`${file === null ? 'Sample data' : `Uploaded data: ${file}`}.${r.sourceNote ? ` The file states: “${r.sourceNote}”` : ''}`} onUpload={onChange} onStartOver={onStartOver} />
         <main>
-          <Opening report={r} file={file} story={story} opener={opener} narration={narration} failed={failed} onPlay={play} onWarm={() => void loadFilm().catch(() => {})} onChange={onChange} onStartOver={onStartOver} />
-          {/* As wide as the opening, so the charts line up with the strip above them. */}
-          <div className="wide pt-10 lg:pt-14"><Figures report={r} /></div>
-          <div className="page flex flex-col gap-14 pt-14 pb-16 lg:gap-20 lg:pt-20 lg:pb-24">
-            <Section id="timeline" title="Timeline" note="By the year each document was filed. The records do not say when the events themselves happened."><Timeline report={r} /></Section>
-            <Findings report={r} />
-            <div className="flex flex-col gap-5">
-              <FullAccount report={r} />
-              <Section id="people" title="People and capital" note="Directors, shareholder counts, share capital and loans." folds><People report={r} /></Section>
-              <Register report={r} query={query} onQuery={setQuery} />
-            </div>
+          <Summary report={r} file={file} story={story} opener={opener} narration={narration} failed={failed} onPlay={play} onWarm={() => void loadFilm().catch(() => {})} />
+          <div className="page pb-12" data-glance>
+            <Warning report={r} />
+            <Figures report={r} />
+            <p data-onward>
+              <a href="#timeline" className={onward}>Company timeline<ArrowRight size={16} aria-hidden /></a>
+              <a href="#report" className={onward}>View full report<ArrowRight size={16} aria-hidden /></a>
+            </p>
+            <Explore panels={panels} />
           </div>
         </main>
       </div>
@@ -79,9 +91,11 @@ export function CompanyPage({ report: r, file, onChange, onStartOver }: { report
 }
 
 function FullAccount({ report: r }: { report: CompanyReport }) {
+  const short = useMemo(() => brief(r), [r])
   return (
-    <Section id="story" title="Full written account" note="Every statement with its evidence." folds>
+    <Section id="story" title="Full written account" note="Every statement with its evidence.">
       {r.story.length === 0 && <p className="text-muted">These filings do not contain enough readable information for a summary.</p>}
+      {short && <div data-claim-area className="mb-8 max-w-[62ch]"><p data-claim className="text-pretty"><Prose text={`${short.lead} ${short.care}`} /></p><SourceLink claim={short.claim} /></div>}
       <div className="divide-y divide-line">
         {r.story.map((p) => {
           const point = r.findings.find((f) => f.key === p.findingKey)

@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 const sound = 'tests/browser/recording.test.ts'
+const timed = ['tests/browser/film.test.ts', 'tests/browser/narration.test.ts']
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -11,10 +12,11 @@ export default defineConfig({
   test: {
     maxWorkers: 3,
     testTimeout: 20_000,
-    // Sound plays in real time. On a computer busy with the other files it starts too late, so it has a turn of its own.
+    // The story and its sound play in real time. On a computer busy with the other files they run late, so each has a turn of its own.
     projects: [
-      { extends: true, test: { name: 'main', include: ['tests/**/*.test.ts'], exclude: [sound], sequence: { groupOrder: 0 } } },
-      { extends: true, test: { name: 'sound', include: [sound], maxConcurrency: 2, sequence: { groupOrder: 1 } } },
+      { extends: true, test: { name: 'main', include: ['tests/**/*.test.ts'], exclude: [sound, ...timed], sequence: { groupOrder: 0 } } },
+      { extends: true, test: { name: 'timed', include: timed, sequence: { groupOrder: 1 } } },
+      { extends: true, test: { name: 'sound', include: [sound], maxConcurrency: 2, sequence: { groupOrder: 2 } } },
     ],
   },
 })

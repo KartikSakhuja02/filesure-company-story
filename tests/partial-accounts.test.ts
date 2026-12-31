@@ -6,10 +6,15 @@ import { accounts, company, reportFor, year } from './helpers'
 import { page } from './page'
 
 const plain = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
-/** One figure in the opening: its words, and the filings its evidence buttons open. */
+/** The overview: its period, its sentence, and every filing its sources open. */
+function overview(input: unknown) {
+  const html = page(input).split('id="overview"')[1]!.split('</section>')[0]!
+  return { period: plain(html.split('data-origin')[1]!.split('<button')[0]!), said: plain(html.split('data-fact="conclusion"')[1]!.split('</p>')[0]!), sources: html.match(/data-filings="([^"]+)"/)?.[1]!.split(' ') ?? [] }
+}
+/** One figure in the overview, in words. */
 function fact(input: unknown, name: 'revenue' | 'profit') {
   const html = page(input).split(`data-fact="${name}"`)[1]!.split('</div>')[0]!
-  return { text: plain(`<${html}`), sources: [...html.matchAll(/aria-label="Open filing ([^" ,]+)/g)].map((m) => m[1]) }
+  return { text: plain(`<${html}`) }
 }
 /** The "as filed" column of the yearly table, one entry a year. */
 const asFiled = (input: unknown) => [...page(input).split('aria-label="Yearly figures"')[1]!.split('</table>')[0]!.matchAll(/<tr[^>]*data-claim-area[^]*?<\/tr>/g)].map((r) => plain([...r[0].matchAll(/<td[^>]*>[^]*?<\/td>/g)][4]![0]).trim())
@@ -17,38 +22,52 @@ const asFiled = (input: unknown) => [...page(input).split('aria-label="Yearly fi
 describe('accounts that give only one of revenue and profit', () => {
   it('shows a profit when no revenue was filed', () => {
     const [revenue, profit] = [fact(profitOnly, 'revenue'), fact(profitOnly, 'profit')]
-    expect(profit.text).toMatch(/Profit as filed, FY 2023-24 ₹15 lakh/)
-    expect(revenue.text).toMatch(/Revenue, FY 2023-24 Not available/)
-    expect([revenue.sources, profit.sources]).toEqual([['P2023'], ['P2023']])
+    expect(profit.text).toMatch(/Profit ₹15 lakh/)
+    expect(overview(profitOnly).period).toContain('FY 2023-24')
+    expect(revenue.text).toMatch(/Revenue Not available No usable revenue was filed/)
+    expect(overview(profitOnly).sources).toEqual(['P2023'])
     expect(exportReport(reportFor(profitOnly))).toContain('"profit_inr": 1500000')
   })
   it('shows the latest loss beside the latest revenue, each with its own year and filing', () => {
     const [revenue, profit] = [fact(lossAfterRevenue, 'revenue'), fact(lossAfterRevenue, 'profit')]
     expect(revenue.text).toMatch(/Revenue, FY 2022-23 ₹1.5 crore/)
-    expect(profit.text).toMatch(/Loss as filed, FY 2023-24 -₹7 lakh/)
-    expect([revenue.sources, profit.sources]).toEqual([['Q2022'], ['Q2023']])
+    expect(profit.text).toMatch(/Loss -₹7 lakh/)
+    // The period at the top is the loss's, so the older revenue names its own.
+    expect(overview(lossAfterRevenue).period).toContain('FY 2023-24')
+    expect(overview(lossAfterRevenue).sources.sort()).toEqual(['Q2022', 'Q2023'])
+    // The sentence is about the loss's own year, and says what that year lacks.
+    expect(overview(lossAfterRevenue).said).toMatch(/Compared with FY 2022-23\s*, .*became a ₹7\slakh loss\. Revenue for FY 2023-24 is unavailable\./)
     // -7 of 150 would be a margin made from two years.
     expect(profit.text).not.toContain('%')
     expect(page(lossAfterRevenue)).not.toMatch(/-4\.7%/)
   })
-  it('shows the latest profit beside later revenue, and says which revenue its margin is of', () => {
+  it('shows the latest profit beside later revenue, and makes no margin of the two', () => {
     const [revenue, profit] = [fact(revenueAfterProfit, 'revenue'), fact(revenueAfterProfit, 'profit')]
-    expect(revenue.text).toMatch(/Revenue, FY 2023-24 ₹1.8 crore/)
-    expect(profit.text).toMatch(/Profit as filed, FY 2022-23 ₹5 lakh 3.3% of FY 2022-23 revenue/)
-    expect([revenue.sources, profit.sources]).toEqual([['R2023'], ['R2022']])
-    expect(plain(page(revenueAfterProfit))).toContain('no loss in the only year with a usable profit figure')
+    expect(revenue.text).toMatch(/Revenue ₹1.8 crore/)
+    expect(profit.text).toMatch(/Profit, FY 2022-23 ₹5 lakh/)
+    expect(profit.text).not.toContain('%')
+    expect(overview(revenueAfterProfit).period).toContain('FY 2023-24')
+    expect(overview(revenueAfterProfit).said).not.toMatch(/profit|loss/)
+    expect(overview(revenueAfterProfit).sources).toEqual(['R2023', 'R2022'])
+    expect(plain(page(revenueAfterProfit))).toContain('the only year with a usable profit figure')
   })
   it('shows revenue when no profit was filed', () => {
-    expect(fact(revenueOnly, 'revenue').text).toMatch(/FY 2023-24 ₹90 lakh/)
-    expect(fact(revenueOnly, 'profit')).toEqual({ text: expect.stringMatching(/Profit as filed, FY 2023-24 Not available/), sources: ['T2023'] })
+    expect(fact(revenueOnly, 'revenue').text).toMatch(/Revenue ₹90 lakh/)
+    expect(overview(revenueOnly).period).toContain('FY 2023-24')
+    expect(fact(revenueOnly, 'profit')).toEqual({ text: expect.stringMatching(/Profit Not available No usable profit was filed/) })
   })
   it('keeps doubtful, disputed and replaced accounts out of both figures', () => {
     const base = [accounts('A1', '2019-20', 200, 10), accounts('A2', '2020-21', 210, 11)]
     const doubtful = company(...base, accounts('A3', '2021-22', 2.2, 0.1))
     const disputed = company(...base, accounts('A3', '2021-22', 220, 12), accounts('A4', '2021-22', 230, 13))
-    for (const input of [doubtful, disputed]) for (const name of ['revenue', 'profit'] as const) expect(fact(input, name).text).toContain('FY 2020-21')
+    for (const input of [doubtful, disputed]) {
+      expect(overview(input).period).toContain('FY 2020-21')
+      expect([fact(input, 'revenue').text, fact(input, 'profit').text].join()).toMatch(/₹2.1 crore.*₹11 lakh/)
+    }
     const revised = company(...base, accounts('A3', '2021-22', undefined, 12), accounts('A4', '2021-22', undefined, -3, { note: 'Revised', filed: '2023-01-10' }))
-    expect(fact(revised, 'profit')).toEqual({ text: expect.stringMatching(/Loss as filed, FY 2021-22 -₹3 lakh/), sources: ['A4'] })
+    expect(fact(revised, 'profit')).toEqual({ text: expect.stringMatching(/Loss -₹3 lakh/) })
+    expect(overview(revised).sources).toContain('A4')
+    expect(overview(revised).sources).not.toContain('A3')
     expect(fact(revised, 'revenue').text).toContain('FY 2020-21')
   })
 })

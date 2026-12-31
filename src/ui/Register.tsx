@@ -1,12 +1,14 @@
 import { X } from 'lucide-react'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import type { CompanyReport, Filing } from '../pipeline'
+import { trusted } from '../pipeline/derive'
 import { plural } from '../pipeline/format'
 import { fyFromStart } from '../pipeline/normalise'
 import { rowClaim } from './claims'
 import { Section, Sources, statusOf } from './common'
 import { countText, filingRecord } from './filings'
+import { FilingStrip } from './FilingStrip'
 import { YearStatus, YearTag } from './YearSelection'
 
 /**
@@ -39,6 +41,7 @@ const LONG = 100
 
 export function Register({ report, query, onQuery }: { report: CompanyReport; query: string; onQuery: (q: string) => void }) {
   const rows = searchRows(report, query)
+  const record = useMemo(() => filingRecord(report), [report])
   const table = useRef<HTMLDivElement>(null)
   const clear = () => {
     flushSync(() => onQuery(''))
@@ -51,9 +54,11 @@ export function Register({ report, query, onQuery }: { report: CompanyReport; qu
   const mark = 'group-hover/row:bg-wash group-active/row:bg-wash group-has-focus-visible/row:bg-wash'
   const head = 'z-10 bg-paper shadow-[inset_0_-1px_0_var(--color-ink)] lg:sticky lg:top-(--header)'
   return (
-    <Section id="register" title="Filing register" note={`Every row in the file and how it was used: ${countText(filingRecord(report).counts)}.`} folds
+    <Section id="register" title="Filing register" note={`Every row in the file and how it was used: ${countText(record.counts)}.`}
       className={report.filings.length > LONG ? '[content-visibility:auto] [contain-intrinsic-size:auto_100vh]' : ''}
       margin={<span className="tabular-nums">Showing {rows.length} of {plural(report.filings.length, 'row')}</span>}>
+      {/* Not narrowed by a search, so it makes way for the rows that are. */}
+      <div data-record hidden={!!query.trim()} className="mb-8"><FilingStrip report={report} record={record} latest={trusted(report.years).at(-1)?.revenue.sources[0] ?? null} /></div>
       {query.trim() && (
         <div data-search className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-l-3 border-evidence bg-evidence-wash py-2 pr-2 pl-3">
           <p className="min-w-0 flex-[1_1_12rem] text-data">{rows.length ? `${rows.length} of ${plural(report.filings.length, 'row')} match` : 'No rows match'} <strong className="font-semibold">“{query.trim()}”</strong></p>

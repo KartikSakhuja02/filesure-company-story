@@ -3,19 +3,38 @@ import { accounts, longHistory } from '../helpers'
 import { browserPath, pause, until } from './browser'
 import { checkReferences, sizes, useSite } from './site'
 
+/** A company with its yearly figures opened, from the link beside the overview's chart. The year picker and both charts are there. */
+function useYears(input?: unknown) {
+  const site = useSite(input)
+  return {
+    ...site,
+    async figures(width: number, height: number, motion = false) {
+      const page = await site.open(width, height, motion)
+      await page.run(`document.querySelector('#figures a[href="#yearly-figures"], [data-part="yearly-figures"]').click()`)
+      await until('the yearly figures', () => page.run(`document.querySelector('#yearly-figures').checkVisibility()`))
+      return page
+    },
+  }
+}
+
 /** Runs in the page: chooses every year in turn and compares what each part of the page then shows. */
 const checkEveryYear = `(async () => {
+  document.querySelector('[data-show-all][aria-pressed=false]')?.click()
   const settle = () => new Promise((r) => setTimeout(r, 30))
   const problems = [], heights = new Set(), middle = (e) => { const r = e.getBoundingClientRect(); return r.left + r.width / 2 }
-  const plots = [document.querySelector('[data-plots]')]
+  // The overview's chart, then the two in the full report.
+  const plots = [...document.querySelectorAll('[data-plots]')].filter((p) => p.checkVisibility())
+  if (plots.length !== 2) problems.push('charts on show: ' + plots.length)
   const iso = (text) => { const [, d, m, y] = text.match(/(\\d+) (\\w{3}) (\\d{4})/); return y + '-' + String('JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m) / 3 + 1).padStart(2, '0') + '-' + d.padStart(2, '0') }
   const radios = [...document.querySelectorAll('input[name=financial-year]')]
+  document.querySelector('#years').scrollIntoView({ block: 'center', behavior: 'instant' })
   for (const radio of radios.slice(1)) {
     const fy = radio.value, say = (m) => problems.push(fy + ': ' + m)
-    const before = scrollY
+    const before = radio.getBoundingClientRect().top
     radio.click()
     await settle()
-    if (scrollY !== before) say('page scrolled by itself')
+    // The overview names the year too, further up. What the reader is using stays exactly where it was.
+    if (Math.abs(radio.getBoundingClientRect().top - before) > 1) say('the picker moved')
     if (radios.filter((x) => x.checked).length !== 1 || !radio.checked) say('not the one year chosen')
     for (const p of plots) {
       const m = p.querySelector('[data-marker]')
@@ -24,8 +43,8 @@ const checkEveryYear = `(async () => {
     }
     // The picker lines up with the columns, or scrolls to show the choice whole.
     const strip = document.querySelector('[data-year-row]'), s = strip.getBoundingClientRect(), own = radio.getBoundingClientRect()
-    if (strip.scrollWidth > strip.clientWidth ? own.left < s.left || own.right > s.right : Math.abs(middle(plots[0].querySelector('[data-marker]')) - middle(radio)) > 1) say('chosen year out of place in the picker')
-    const row = [...document.querySelectorAll('#figures tr[aria-current]')]
+    if (strip.scrollWidth > strip.clientWidth ? own.left < s.left || own.right > s.right : Math.abs(middle(plots[1].querySelector('[data-marker]')) - middle(radio)) > 1) say('chosen year out of place in the picker')
+    const row = [...document.querySelectorAll('#yearly-figures tr[aria-current]')]
     if (row.length !== 1 || !row[0].querySelector('th').textContent.startsWith(fy)) say('wrong table row')
     const box = document.querySelector('[data-year-detail]')
     if (!box.querySelector('h3').textContent.includes(fy)) say('wrong figures')
@@ -33,7 +52,7 @@ const checkEveryYear = `(async () => {
     // Timeline: a label for the year, or a date inside it. Never both, and never another year's filing.
     const [start, end] = [fy.slice(0, 4) + '-04-01', Number(fy.slice(0, 4)) + 1 + '-03-31']
     let mine = 0, during = 0
-    for (const e of document.querySelectorAll('#timeline li[data-claim-area]')) {
+    for (const e of document.querySelectorAll('#timeline li[data-claim-area]:not([data-history] li)')) {
       const title = e.querySelector('h4 [data-claim]').textContent, tag = e.querySelector('h4').textContent, filed = iso(e.querySelector('p').textContent)
       const labelled = title.match(/FY (\\d{4}-\\d{2})/)?.[1]
       const expected = labelled ? (labelled === fy ? 'For FY ' + fy : null) : filed >= start && filed <= end ? 'Filed during FY ' + fy : null
@@ -54,29 +73,30 @@ const checkEveryYear = `(async () => {
 
 /** Where every shape sits, in one reading. */
 const readCharts = `(() => {
-  const [revenue, profit] = document.querySelectorAll('#figures [data-draw]')
+  const [revenue, profit] = document.querySelectorAll('#yearly-figures [data-draw]')
   const radios = [...document.querySelectorAll('input[name=financial-year]')].slice(1).map((r) => { return { fy: r.value, label: r.ariaLabel } })
   const plot = revenue.getBoundingClientRect(), step = (plot.width - 70) / radios.length
   radios.forEach((r, i) => { r.left = plot.left + 54 + i * step; r.right = r.left + step })
   const yearAt = (e) => { const b = e.getBoundingClientRect(), x = b.left + b.width / 2; return radios.find((r) => x > r.left && x < r.right)?.fy }
   const zero = [...profit.querySelectorAll('.recharts-reference-line line')].map((l) => l.getBoundingClientRect()).find((b) => b.width > 100).top
-  const band = document.querySelector('[data-band]').getBoundingClientRect(), plots = [revenue, profit].map((p) => p.getBoundingClientRect())
+  const band = document.querySelector('#yearly-figures [data-band]').getBoundingClientRect(), plots = [revenue, profit].map((p) => p.getBoundingClientRect())
   const frame = revenue.querySelector('svg').getBoundingClientRect()
   const trend = revenue.querySelector('.trend .recharts-line-curve').getAttribute('d')
   return {
     gap: radios.find((r) => r.label.includes('no accounts')).fy, doubt: radios.find((r) => r.label.includes('unit in doubt')).fy,
-    band: { fy: document.querySelector('[data-band]').dataset.band, text: document.querySelector('[data-band]').textContent, covers: band.top <= plots[0].top + 1 && band.bottom >= plots[1].bottom - 1 },
+    band: { fy: document.querySelector('#yearly-figures [data-band]').dataset.band, text: document.querySelector('#yearly-figures [data-band]').textContent, covers: band.top <= plots[0].top + 1 && band.bottom >= plots[1].bottom - 1 },
     axes: [revenue, profit].map((p) => [...p.querySelectorAll('.recharts-yAxis-tick-labels text')].map((t) => t.textContent)),
-    words: [...document.querySelectorAll('#figures [data-draw] text')].map((t) => t.textContent),
+    words: [...document.querySelectorAll('#yearly-figures [data-draw] text')].map((t) => t.textContent),
     // The pieces of the line, each as the years it joins.
     pieces: trend.split('M').filter(Boolean).map((p) => { const x = p.match(/-?[\\d.]+(?=,)/g).map(Number); return [Math.min(...x), Math.max(...x)].map((v) => radios.find((r) => v + frame.left > r.left && v + frame.left < r.right)?.fy) }),
-    points: [...revenue.querySelectorAll('circle[fill="#14213d"]')].map(yearAt),
+    // Not the dot that shows under a resting mouse.
+    points: [...revenue.querySelectorAll('circle[fill="#14213d"]')].filter((c) => !c.closest('.recharts-active-dot')).map(yearAt),
     hollow: [...revenue.querySelectorAll('circle')].filter((c) => c.getAttribute('fill') !== '#14213d').map((c) => { const b = c.getBoundingClientRect(); return { fy: yearAt(c), fill: c.getAttribute('fill'), whole: b.top >= frame.top && b.bottom <= frame.bottom } }),
     columns: [...profit.querySelectorAll('[data-column]')].map((c) => { const b = c.getBoundingClientRect(); return { fy: yearAt(c), kind: c.dataset.column, fromZero: Math.abs((c.dataset.column === 'loss' ? b.top : b.bottom) - zero), away: c.dataset.column === 'loss' ? b.bottom - zero : zero - b.top } }),
   }
 })()`
 
-const labels = `JSON.stringify([...document.querySelectorAll('#figures [data-draw] text')].map((t) => { const b = t.getBoundingClientRect(); return [t.textContent, Math.round(b.left), Math.round(b.top + scrollY)] }))`
+const labels = `JSON.stringify([...document.querySelectorAll('#yearly-figures [data-draw] text')].map((t) => { const b = t.getBoundingClientRect(); return [t.textContent, Math.round(b.left), Math.round(b.top + scrollY)] }))`
 const motionSizes = [[1440, 900], [768, 1024], [390, 844]] as const
 
 /** Runs in the page: anything drawn outside its chart, cut off, hidden or on top of another label. */
@@ -93,11 +113,11 @@ const fit = `(plot) => {
   values.forEach((a, i) => values.slice(i + 1).forEach((b) => { if (a.box.left < b.box.right && b.box.left < a.box.right && a.box.top + 3 < b.box.bottom && b.box.top + 3 < a.box.bottom) problems.push('labels overlap: ' + a.text + ' and ' + b.text) }))
   return problems
 }`
-const checkFit = `[...document.querySelectorAll('#figures [data-draw]')].flatMap(${fit})`
+const checkFit = `[...document.querySelectorAll('#yearly-figures [data-draw]')].flatMap(${fit})`
 
 /** The moment a chart starts drawing, steps through its whole animation and inspects each frame. */
 const watchDrawing = `(() => {
-  const fit = ${fit}, plots = [...document.querySelectorAll('#figures [data-draw]')]
+  const fit = ${fit}, plots = [...document.querySelectorAll('#yearly-figures [data-draw]')]
   const read = (plot) => JSON.stringify([...plot.querySelectorAll('text')].map((t) => { const b = t.getBoundingClientRect(), p = plot.getBoundingClientRect(); return [t.textContent, Math.round(b.left - p.left), Math.round(b.top - p.top)] }))
   window.drawn = []
   plots.forEach((plot, n) => {
@@ -118,13 +138,45 @@ const watchDrawing = `(() => {
 })()`
 const chosen = `document.querySelector('input[name=financial-year]:checked').value`
 const radio = (n: number) => `document.querySelectorAll('input[name=financial-year]')[${n}]`
-const ready = `document.querySelectorAll('#figures [data-column]').length > 0`
+const ready = `document.querySelectorAll('#yearly-figures [data-column]').length > 0`
 
 describe.skipIf(!browserPath)('charts and year selection in a real browser', () => {
-  const site = useSite()
+  const site = useYears()
+
+  it.concurrent.each(sizes)('shows revenue or profit on the overview, by mouse and keyboard, with doubtful and missing years marked, at %i px', async (width, height) => {
+    const page = await site.open(width, height)
+    const { run, click, press } = page
+    const plot = `document.querySelector('#figures [data-draw]')`, tab = (name: string) => `document.querySelector('#tab-${name}')`
+    const state = `[document.querySelectorAll('#figures [data-draw]').length, document.querySelector('#figures [role=tab][aria-selected=true]').id, document.querySelector('#figures-chart').getAttribute('aria-labelledby'), document.querySelectorAll('#figures [role=tab][tabindex="0"]').length]`
+    const read = async () => {
+      expect(await run(`(${fit})(${plot})`)).toEqual([])
+      expect(await run(`document.querySelector('#figures [data-band]').textContent`)).toBe('Missing accounts')
+      return run<string>(`[...${plot}.querySelectorAll('text')].map((t) => t.textContent).join(' ')`)
+    }
+    await until('revenue', () => run(`!!${plot}.querySelector('.trend')`))
+    expect(await run(state)).toEqual([1, 'tab-revenue', 'tab-revenue', 1])
+    expect(await read()).toMatch(/₹8\.91\sL.*unit/i)
+    await click(tab('profit'))
+    await until('profit', () => run(`!!${plot}.querySelector('[data-column]')`))
+    expect(await run(state)).toEqual([1, 'tab-profit', 'tab-profit', 1])
+    expect(await read()).toMatch(/₹77,000.*unit/i)
+    await press('ArrowLeft')
+    expect(await run(state)).toEqual([1, 'tab-revenue', 'tab-revenue', 1])
+    expect(await run(`document.activeElement === ${tab('revenue')}`)).toBe(true)
+    // A year picked on the chart is named in a line, with the way to its filings, and is the year chosen there.
+    const at = await run<{ x: number; y: number }>(`(() => { ${plot}.scrollIntoView({ block: 'center', behavior: 'instant' }); const p = ${plot}.getBoundingClientRect(); return { x: p.left + 54 + (p.width - 70) * 5.5 / 9, y: p.top + p.height / 2 } })()`)
+    await page.tap(at.x, at.y)
+    await until('the year', () => run(`!!document.querySelector('[data-chosen]')`))
+    expect(await run(`document.querySelector('[data-chosen]').textContent`)).toMatch(/^FY 2021-22 Revenue ₹4\.13 crore, profit ₹/)
+    await click(`document.querySelector('[data-chosen] a')`)
+    await until('the picker', () => run(`document.querySelector('input[name=financial-year]:checked')?.value === '2021-22' && document.querySelector('#years').checkVisibility()`))
+    await run(`document.querySelector('[data-chosen] button').click()`)
+    expect(await run(`!document.querySelector('[data-chosen]') && ${radio(0)}.checked`)).toBe(true)
+    expect(page.problems).toEqual([])
+  }, 30_000)
 
   it.concurrent.each(sizes)('marks the same year everywhere at %i px', async (width, height) => {
-    const page = await site.open(width, height)
+    const page = await site.figures(width, height)
     const { run } = page
     await until('the charts', () => run(ready))
     const result = await run<{ years: number; heights: number[]; problems: string[] }>(checkEveryYear)
@@ -150,7 +202,7 @@ describe.skipIf(!browserPath)('charts and year selection in a real browser', () 
     expect(c.words.join(' ')).toMatch(/₹8\.91\sL.*₹77,000/)
     expect(c.words.join(' ')).not.toMatch(/if crores|₹8\.91\scr|₹77\sL/)
     // Its small profit is named above the zero line, like every profit. A loss is named below it.
-    const named = await run<{ text: string; above: boolean; below: boolean }[]>(`(() => { const p = document.querySelectorAll('#figures [data-draw]')[1], zero = [...p.querySelectorAll('.recharts-reference-line line')][0].getBoundingClientRect().top; return [...p.querySelectorAll('[data-profit-label]')].map((t) => { const b = t.getBoundingClientRect(); return { text: t.textContent, above: b.bottom <= zero, below: b.top >= zero } }) })()`)
+    const named = await run<{ text: string; above: boolean; below: boolean }[]>(`(() => { const p = document.querySelectorAll('#yearly-figures [data-draw]')[1], zero = [...p.querySelectorAll('.recharts-reference-line line')][0].getBoundingClientRect().top; return [...p.querySelectorAll('[data-profit-label]')].map((t) => { const b = t.getBoundingClientRect(); return { text: t.textContent, above: b.bottom <= zero, below: b.top >= zero } }) })()`)
     expect(named.some((n) => /₹77,000.*unit/i.test(n.text))).toBe(true)
     for (const n of named) expect(n.text.startsWith('-') ? n.below : n.above, n.text).toBe(true)
     expect(c.axes).toEqual([['0', '₹4\u00a0cr', '₹8\u00a0cr', '₹12\u00a0cr'], ['-₹55\u00a0L', '0', '₹55\u00a0L', '₹1.1\u00a0cr']])
@@ -165,10 +217,10 @@ describe.skipIf(!browserPath)('charts and year selection in a real browser', () 
   }, 60_000)
 
   it.concurrent.each(sizes)('can be chosen by mouse, touch and keyboard at %i px', async (width, height) => {
-    const page = await site.open(width, height)
+    const page = await site.figures(width, height)
     const { run, click, tap, swipe, press } = page
     await until('the charts', () => run(ready))
-    const column = (plot: number, n: number) => run<{ x: number; y: number }>(`(() => { const p = document.querySelectorAll('#figures [data-draw]')[${plot}].getBoundingClientRect(); return { x: p.left + 54 + (p.width - 70) * ${n - 0.5} / 9, y: p.top + p.height / 2 } })()`)
+    const column = (plot: number, n: number) => run<{ x: number; y: number }>(`(() => { const p = document.querySelectorAll('#yearly-figures [data-draw]')[${plot}].getBoundingClientRect(); return { x: p.left + 54 + (p.width - 70) * ${n - 0.5} / 9, y: p.top + p.height / 2 } })()`)
     const years = await run<string[]>(`[...document.querySelectorAll('input[name=financial-year]')].map((r) => r.value)`)
     await run(`document.querySelector('#years').scrollIntoView({ block: 'center' })`)
     const targets = await run<{ width: number; height: number }[]>(`[...document.querySelectorAll('input[name=financial-year]')].map((r) => { const b = r.getBoundingClientRect(); return { width: b.width, height: b.height } })`)
@@ -218,18 +270,20 @@ describe.skipIf(!browserPath)('charts and year selection in a real browser', () 
     await until('all years', () => run(`${radio(0)}.checked`))
 
     // Clearing from the timeline keeps the keyboard's place.
+    // Opened with everything else, because one part at a time would put the picker away.
+    await run(`document.querySelector('[data-show-all]').click()`)
     await reveal(5)
     await click(radio(5))
     const clear = `[...document.querySelectorAll('#timeline button')].find((b) => b.textContent === 'Clear year')`
     await run(`${clear}.scrollIntoView({ block: 'center' })`)
     await click(clear)
     expect(await run(`${radio(0)}.checked && document.activeElement.getAttribute('href')`)).toBe('#years')
-    expect(await run(`document.querySelectorAll('#figures tr[aria-current]').length`)).toBe(0)
+    expect(await run(`document.querySelectorAll('#yearly-figures tr[aria-current]').length`)).toBe(0)
     expect(page.problems).toEqual([])
   }, 60_000)
 
   it.concurrent.each([[1440, 900], [1024, 1024], [390, 844]])('works with the evidence panel at %i px', async (width, height) => {
-    const { run } = await site.open(width, height)
+    const { run } = await site.figures(width, height)
     await until('the charts', () => run(ready))
     expect((await run<{ problems: string[] }>(checkReferences('[data-year-detail]'))).problems).toEqual([])
     for (const n of [4, 5, 6, 8]) {
@@ -249,7 +303,7 @@ describe.skipIf(!browserPath)('charts and year selection in a real browser', () 
   }, 60_000)
 
   it.concurrent.each(sizes)('shows both ends of a comparison and the sum behind it at %i px', async (width, height) => {
-    const { run, click } = await site.open(width, height)
+    const { run, click } = await site.figures(width, height)
     await until('the charts', () => run(ready))
     const comparison = async (n: number) => { await run(`${radio(n)}.click()`); return run<{ text: string; ids: string[] }>(`(() => { const e = document.querySelector('[data-comparison]'); return e && { text: e.innerText.replace(/\\s+/g, ' '), ids: [...e.querySelectorAll('button')].map((b) => b.textContent) } })()`) }
     const latest = await comparison(9)
@@ -267,52 +321,54 @@ describe.skipIf(!browserPath)('charts and year selection in a real browser', () 
     // The original of a revised year keeps its values and its record.
     await run(`${radio(6)}.click()`)
     expect(await run(`document.querySelector('[data-year-detail]').innerText`)).toMatch(/S1166 first stated revenue ₹[\d.]+ \w+ and profit ₹[\d.]+ \w+\. Superseded, not used\./)
-    // The page starts with the overview, then the figures, and the links follow the same order.
-    expect(await run(`[...document.querySelectorAll('main section[id]')].map((s) => s.id).join() === [...document.querySelectorAll('header nav a')].map((a) => a.hash.slice(1)).join() && [...document.querySelectorAll('main section[id]')].slice(0, 2).map((s) => s.id).join()`)).toBe('overview,figures')
+    // The page starts with the overview, then the figures, and the links follow the same order. The full report and its yearly figures have their own links beside the chart.
+    expect(await run(`[...document.querySelectorAll('main section[id]')].map((s) => s.id).filter((id) => id !== 'report' && id !== 'yearly-figures').join() === [...document.querySelectorAll('#report-menu nav a')].map((a) => a.hash.slice(1)).join() && [...document.querySelectorAll('main section[id]')].slice(0, 2).map((s) => s.id).join()`)).toBe('overview,figures')
   }, 30_000)
 
   it.concurrent.each(motionSizes)('draws the shapes once inside the chart, with every value fixed and readable, at %i px', async (width, height) => {
-    const page = await site.open(width, height, true)
+    // Low enough that the charts start below the fold.
+    const page = await site.open(width, width < 640 ? height : 480, true)
+    await page.run(`document.querySelector('[data-show-all]').click()`)
     const { run, resize } = page
     await until('the charts', () => run(ready))
     // Before drawing, the values are already there.
     const before = await run<string>(labels)
     expect(before).toContain('₹11.25')
-    expect(await run(`[...document.querySelectorAll('#figures [data-draw]')].map((d) => d.dataset.draw).join()`)).toBe('waiting,waiting')
+    expect(await run(`[...document.querySelectorAll('#yearly-figures [data-draw]')].map((d) => d.dataset.draw).join()`)).toBe('waiting,waiting')
     await run(watchDrawing)
     for (const n of [0, 1]) {
-      await run(`document.querySelectorAll('#figures [data-draw]')[${n}].scrollIntoView({ block: 'center', behavior: 'instant' })`)
+      await run(`document.querySelectorAll('#yearly-figures [data-draw]')[${n}].scrollIntoView({ block: 'center', behavior: 'instant' })`)
       await until('the drawing to be seen', () => run(`!!window.drawn[${n}]`))
     }
     const drawn = await run<{ moving: string[]; frames: number; problems: string[] }[]>('window.drawn')
     expect(drawn.flatMap((d) => d.problems)).toEqual([])
     expect(drawn.map((d) => d.frames)).toEqual([8, 8])
     expect(drawn.map((d) => d.moving)).toEqual([['draw-across'], ['grow']])
-    await until('both charts to finish', () => run(`[...document.querySelectorAll('#figures [data-draw]')].every((d) => d.dataset.draw === 'done')`))
+    await until('both charts to finish', () => run(`[...document.querySelectorAll('#yearly-figures [data-draw]')].every((d) => d.dataset.draw === 'done')`))
     expect(await run(labels)).toBe(before)
     expect(await run(checkFit)).toEqual([])
     // Neither choosing a year nor resizing replays it.
     await run(`${radio(4)}.click()`)
-    await resize(width - 20, height)
+    await resize(width - 20, 480)
     await until('the new size', () => run(`innerWidth === ${width - 20}`))
-    expect(await run(`[...document.querySelectorAll('#figures [data-draw]')].map((d) => d.dataset.draw).join()`)).toBe('done,done')
+    expect(await run(`[...document.querySelectorAll('#yearly-figures [data-draw]')].map((d) => d.dataset.draw).join()`)).toBe('done,done')
     expect(page.problems).toEqual([])
   }, 60_000)
 
   it.concurrent.each(motionSizes)('shows the finished charts at once when motion is reduced at %i px', async (width, height) => {
-    const { run } = await site.open(width, height)
+    const { run } = await site.figures(width, height)
     await until('the charts', () => run(ready))
     // Straight away, before either chart has been scrolled to.
-    const now = `[...document.querySelectorAll('#figures [data-draw]')].map((d) => d.dataset.draw).join() + ' ' + document.getAnimations().length + ' ' + [...document.querySelectorAll('.trend .recharts-line-curve, [data-column]')].every((e) => getComputedStyle(e).visibility === 'visible' && getComputedStyle(e).animationName === 'none')`
+    const now = `[...document.querySelectorAll('#yearly-figures [data-draw]')].map((d) => d.dataset.draw).join() + ' ' + document.getAnimations().length + ' ' + [...document.querySelectorAll('.trend .recharts-line-curve, [data-column]')].every((e) => getComputedStyle(e).visibility === 'visible' && getComputedStyle(e).animationName === 'none')`
     expect(await run(now)).toBe('done,done 0 true')
     expect(await run(checkFit)).toEqual([])
-    await run(`document.querySelector('#figures h3').scrollIntoView(); ${radio(4)}.click()`)
+    await run(`document.querySelector('#yearly-figures').scrollIntoView(); ${radio(4)}.click()`)
     expect(await run(now)).toBe('done,done 0 true')
   }, 30_000)
 })
 
 const tickCheck = `(() => {
-  const problems = [], plots = [...document.querySelectorAll('#figures [data-draw]')]
+  const problems = [], plots = [...document.querySelectorAll('#yearly-figures [data-draw]')]
   for (const p of plots) {
     const ticks = [...p.querySelectorAll('[data-year-tick]')].map((t) => ({ text: t.textContent, box: t.getBoundingClientRect() }))
     ticks.slice(1).forEach((t, i) => { if (t.box.left < ticks[i].box.right + 1) problems.push('years overlap: ' + ticks[i].text + ' ' + t.text) })
@@ -328,20 +384,20 @@ const shapes: Record<string, { input: unknown; years: number }> = {
   'no accounts': { input: { company: 'None', filings: [] }, years: 0 },
 }
 describe.skipIf(!browserPath).each(Object.entries(shapes))('charts with %s', (_, { input, years }) => {
-  const site = useSite(input)
+  const site = useYears(input)
   it.concurrent.each([[360, 640], [390, 844], [768, 1024], [1440, 900]] as const)('stay readable at %i by %i, with every year in reach', async (width, height) => {
-    const page = await site.open(width, height)
+    const page = await site.figures(width, height)
     const { run } = page
-    if (years) await until('the charts', () => run(`document.querySelectorAll('#figures [data-draw] svg text').length > 0`))
-    else expect(await run(`document.querySelector('#figures').textContent`)).toContain('There are no accounts')
+    if (years) await until('the charts', () => run(`document.querySelectorAll('#yearly-figures [data-draw] svg text').length > 0`))
+    else expect(await run(`document.querySelector('#yearly-figures').textContent`)).toContain('There are no accounts')
     expect(await run(checkFit)).toEqual([])
     expect(await run(tickCheck)).toEqual([])
     expect(await run(`document.querySelectorAll('input[name=financial-year]').length`)).toBe(years && years + 1)
-    expect(await run(`document.querySelectorAll('#figures tbody tr').length`)).toBe(years)
+    expect(await run(`document.querySelectorAll('#yearly-figures tbody tr').length`)).toBe(years)
     // A year the axis left out is named there once it is chosen.
     for (let n = 1; n <= years; n++) {
       await run(`${radio(n)}.click()`)
-      expect(await run(`(() => { const y = ${radio(n)}.value; return document.querySelector('[data-year-detail] h3').textContent === 'FY ' + y && [...document.querySelectorAll('#figures [data-year-tick]')].some((t) => t.textContent === y) })()`)).toBe(true)
+      expect(await run(`(() => { const y = ${radio(n)}.value; return document.querySelector('[data-year-detail] h3').textContent === 'FY ' + y && [...document.querySelectorAll('#yearly-figures [data-year-tick]')].some((t) => t.textContent === y) })()`)).toBe(true)
       expect(await run(tickCheck)).toEqual([])
       expect(await run(checkFit)).toEqual([])
     }
@@ -360,19 +416,20 @@ const profits: Record<string, { filed: number[]; unit?: string; ticks: string[] 
   'only zeros': { filed: [0, 0], ticks: ['0'] },
 }
 describe.skipIf(!browserPath).each(Object.entries(profits))('the profit chart with %s', (_, { filed, unit = 'lakhs', ticks }) => {
-  const site = useSite({ company: 'Test input', filings: filed.map((p, i) => accounts(`T${i}`, `${2022 + i}-${23 + i}`, 90 + 5 * i, p, { unit })) })
+  const site = useYears({ company: 'Test input', filings: filed.map((p, i) => accounts(`T${i}`, `${2022 + i}-${23 + i}`, 90 + 5 * i, p, { unit })) })
   it.concurrent.each([[390, 844], [1440, 900]] as const)('measures every column from zero, in proportion, at %i by %i', async (width, height) => {
-    const page = await site.open(width, height)
+    const page = await site.figures(width, height)
     const { run } = page
     await until('the charts', () => run(ready))
     const c = await run<{ ticks: string[]; zero: number; columns: { top: number; bottom: number }[]; labels: { top: number; bottom: number }[]; years: number }>(`(() => {
-      const p = document.querySelectorAll('#figures [data-draw]')[1], box = (e) => { const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom } }
+      const p = document.querySelectorAll('#yearly-figures [data-draw]')[1], box = (e) => { const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom } }
       return { ticks: [...p.querySelectorAll('.recharts-yAxis-tick-labels text')].map((t) => t.textContent), zero: box(p.querySelector('.recharts-reference-line line')).top, columns: [...p.querySelectorAll('[data-column]')].map(box), labels: [...p.querySelectorAll('[data-profit-label]')].map(box),
         years: Math.min(...[...p.querySelectorAll('[data-year-tick]'), document.querySelector('#years')].map((e) => box(e).top)) }
     })()`)
     expect(c.ticks).toEqual(ticks)
     const most = Math.max(...filed.map(Math.abs)), longest = Math.max(...c.columns.map((x) => x.bottom - x.top))
-    if (most) expect(longest).toBeGreaterThan(80)
+    // To the nearest pixel, because the browser gives a full-height column a hair over or under it.
+    if (most) expect(Math.round(longest)).toBeGreaterThanOrEqual(80)
     expect(c.columns).toHaveLength(filed.length)
     c.columns.forEach((x, i) => {
       expect(Math.abs((filed[i]! < 0 ? x.top : x.bottom) - c.zero)).toBeLessThan(1)

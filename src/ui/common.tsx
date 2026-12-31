@@ -1,12 +1,11 @@
 import { ChevronDown } from 'lucide-react'
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { type CSSProperties, type ReactNode } from 'react'
 import type { CalculationUse, CompanyReport, Filing, Finding, Status } from '../pipeline'
 import { calculationUse } from '../pipeline/derive'
 import { filedOn } from '../pipeline/format'
 import { rowFor, type Claim } from './claims'
 import { useEvidence } from './EvidencePanel'
 import { useDrawOnce } from './motion'
-import { useReveal } from './reveal'
 
 /** The thin rule above a section. It is drawn as it comes into view. The heading below it never waits. */
 function Rule() {
@@ -14,23 +13,18 @@ function Rule() {
   return <span ref={ref} aria-hidden data-rule={draw} className="absolute inset-x-0 -top-px h-px before:block before:h-full before:bg-ink" />
 }
 
-/** `folds` closes a section at first. Its heading opens it, and so does any link, search or story that leads into it. */
-export function Section({ id, title, note, margin, folds, className = '', children }: { id: string; title: string; note: string; margin?: ReactNode; folds?: boolean; className?: string; children: ReactNode }) {
-  const [open, setOpen] = useState(!folds)
-  useReveal((to) => !!folds && to === id, () => setOpen(true))
+export function Section({ id, title, note, margin, className = '', children }: { id: string; title: string; note?: string; margin?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={`relative border-t border-transparent pt-6 lg:pt-8 ${className}`}>
+    <section id={id} aria-labelledby={`${id}-title`} className={`relative border-t border-transparent pt-6 ${className}`}>
       <Rule />
-      <div className={`${folds ? '' : 'annotated'} ${open ? 'mb-8 lg:mb-10' : ''}`}>
+      <div className="annotated mb-6">
         <div>
-          <h2 id={`${id}-title`} tabIndex={folds ? undefined : -1} data-landing className={`font-serif ${folds ? 'text-second' : 'text-section lg:text-section-lg'}`}>
-            {folds ? <button type="button" data-folds aria-expanded={open} aria-controls={`${id}-body`} onClick={() => setOpen(!open)} className="touch flex min-h-11 w-full items-center justify-between gap-4 text-left underline decoration-transparent underline-offset-4 hover:decoration-control">{title}<Chevron open={open} /></button> : title}
-          </h2>
-          <p className={`max-w-[62ch] text-pretty text-muted ${folds ? 'text-data' : 'mt-2'}`}>{note}</p>
+          <h2 id={`${id}-title`} tabIndex={-1} data-landing className="font-serif text-second">{title}</h2>
+          {note && <p className="mt-1 max-w-[62ch] text-data text-pretty text-muted">{note}</p>}
         </div>
-        {margin && open && <div className="self-end text-note text-muted margin:justify-self-end">{margin}</div>}
+        {margin && <div className="self-end text-note text-muted margin:justify-self-end">{margin}</div>}
       </div>
-      {folds ? <div id={`${id}-body`} hidden={!open}>{children}</div> : children}
+      {children}
     </section>
   )
 }
@@ -61,15 +55,15 @@ export function Sources({ claim, only }: { claim: Claim; only?: string[] }) {
   return <span className="sources inline-flex max-w-full min-w-0 flex-wrap gap-x-2">{ids.map((id) => <IdButton key={id} id={id} claim={claim} />)}</span>
 }
 
-/** One control for a claim with many filings. The panel then lists each filing with its own part, and opens any of them. */
-export function GroupedSources({ claim }: { claim: Claim }) {
+/** One quiet control for the filings behind a claim, however many there are. The panel then lists each with its own part, and opens any of them. */
+export function SourceLink({ claim }: { claim: Claim }) {
   const { show } = useEvidence()
   const ids = claim.supports.map((s) => s.id)
   if (ids.length === 0) return null
   return (
     <button type="button" data-filings={ids.join(' ')} aria-haspopup="dialog" onClick={(e) => show(claim, ids[0]!, e.currentTarget)}
-      className="touch inline-flex min-h-8 items-center text-data font-medium text-evidence underline decoration-evidence/50 underline-offset-4 hover:decoration-evidence">
-      View {ids.length} supporting {ids.length === 1 ? 'filing' : 'filings'}
+      className="touch inline-flex min-h-8 items-center text-note font-medium text-evidence underline decoration-evidence/50 underline-offset-4 hover:decoration-evidence">
+      {ids.length === 1 ? 'Source' : `${ids.length} sources`}<span className="sr-only"> for {claim.label}</span>
     </button>
   )
 }

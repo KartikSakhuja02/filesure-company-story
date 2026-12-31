@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import * as companies from '../companies'
 import { browserPath, until } from './browser'
-import { useSite } from './site'
+import { openMenu, useSite } from './site'
 
 const folder = mkdtempSync(join(tmpdir(), 'filing-start-'))
 afterAll(() => rmSync(folder, { recursive: true, force: true }))
@@ -53,9 +53,9 @@ describe.skipIf(!browserPath)('the first page', () => {
     await until('the report', () => run(`document.querySelector('#company')?.textContent === ${JSON.stringify(company)}`))
     expect(await run(`document.activeElement.id + scrollY`)).toBe('company0')
     // Nothing plays by itself.
-    expect(await run(`!document.querySelector('[data-film]') && /Play the story/.test(document.querySelector('[data-play]').textContent)`)).toBe(true)
+    expect(await run(`!document.querySelector('[data-film]') && [...document.querySelectorAll('audio')].every((a) => a.paused) && !speechSynthesis.speaking && /^Play story/.test(document.querySelector('[data-play]').textContent)`)).toBe(true)
     await run(`location.hash = '#checks'`)
-    await run(`${button('Start over')}.scrollIntoView({ block: 'center', behavior: 'instant' })`)
+    await openMenu(page)
     await click(button('Start over'))
     await until('the first page', () => run(`document.activeElement.id === 'start'`))
     expect(await run(`document.body.textContent.includes(${JSON.stringify(company)}) + location.hash + document.title`)).toBe('falseFileSure: every company has a story')

@@ -4,7 +4,7 @@ A single-page app that turns a company's filings into a short financial report a
 
 It starts with no company. Choose a filings JSON file, or **Explore sample company** for the supplied `Filings/filings.json` (Tarangini Packaging Private Limited). That file says the company and its figures are made up, and the report says so too.
 
-![The opening and charts at 1440 px](design/screenshots/desktop-1440.png)
+![The summary at 1440 px](design/screenshots/desktop-1440.png)
 
 ## Run it
 
@@ -19,7 +19,7 @@ npm run build      # types, then a production build in dist/
 npm run preview    # serve that build
 ```
 
-`npm test` needs Git. The tests of the real recording play it in real time, so they run last, on their own. The browser tests also need an installed Chrome or Edge, and are reported as skipped without one. Set `BROWSER_PATH` if yours is somewhere unusual.
+`npm test` needs Git. The tests of the story and its recording play in real time, so they run last, on their own. The browser tests also need an installed Chrome or Edge, and are reported as skipped without one. Set `BROWSER_PATH` if yours is somewhere unusual.
 
 ## How it works
 
@@ -46,11 +46,17 @@ The interface is in `src/ui`. `claims.ts` works out what each filing contributes
 
 ## The report
 
-It is meant to be understood quickly, so the first view holds one conclusion, the latest revenue and profit with their years, and the most important doubt. Below that come the charts, a line for each filing year, and each serious finding as a headline with its effect. The yearly table, individual records, explanations, full written account, people and register open on request. Links and search open whatever they lead to.
+It opens as a summary for someone with half a minute:
+
+- **Three figures:** latest revenue, latest profit or loss, and how many important issues need review. Each comparison names its years, and two years apart is never called a yearly change.
+- **The company in two sentences:** how the figures have moved, then the most important reason for care. `src/ui/brief.ts` writes them from fixed templates over the report. A serious issue is always named there, even though its explanation is folded away.
+- **What needs attention**, one chart of revenue and profit, and up to five milestones.
+
+**Explore the full report** holds the rest: yearly figures, timeline, findings, written account, people and capital, and the register with the filing strip. One part opens at a time, or **Show everything** opens them all. Links, search and the story open whatever they lead to. Every figure on the summary has its sources one press away.
 
 ## The story
 
-**Play the story** shows the same report as a short film in the browser. Nothing is rendered in advance, and there is no video file, sound or outside service.
+**Play the story** shows the same report as a short film in the browser. Nothing is rendered in advance, and no outside service is used.
 
 - `src/story/scenes.ts` is a pure function from `CompanyReport` to a list of scenes. It chooses scenes from what the record holds and calculates no figures of its own. A company with a doubtful year, one with only losses and one with no accounts each get different scenes. A record with too little in it gets no story, and the page says why.
 - `src/story/thread.ts` is the one line that runs through every scene: a rule on the first document, the zero line, revenue, the ring round a doubtful figure, and the line the filings stand on.
@@ -59,8 +65,8 @@ It is meant to be understood quickly, so the first view holds one conclusion, th
 **Narration** is off until someone turns it on, beside Play or in the player. It tells the same facts in plainer words, one short line at a time, and those lines become the captions.
 
 - `scenes.ts` writes the lines with each scene, from the same report values. `spoken.ts` turns "₹96.4 lakh in 2017–18" into words a voice can read. Filing IDs are never read out.
-- The bundled sample has a recording, `src/story/narration/sample-voice.m4a`, made with the Kokoro voice model. It is fetched only when narration is turned on. `track.ts` uses it only if the sample's SHA-256 and every recorded line still match, never by company name. The recording leaves out two facts, a dip and a missing year, so the player writes them under the caption.
-- Any other company is read by the device's own English voice, India's if there is one. Only a voice that reports itself as local is used, so nothing about the company is sent anywhere. How it sounds depends on the device.
+- The bundled sample has a recording, `src/story/narration/sample-voice.m4a`, made with the Kokoro voice model and its British voice `bf_emma`. It is fetched only when narration is turned on. `track.ts` uses it only if the sample's SHA-256 and every recorded line still match, never by company name. The recording leaves out two facts, a dip and a missing year, so the player writes them under the caption.
+- Any other company is read by the device's own English voice. Voices named as natural or premium come first, then plain ones, and accent only decides between equals. Only voices that report themselves as local are used, so nothing about the company is sent anywhere. With two or more, **Voice** in the player lets the reader choose and preview one. The recorded voice is not available for uploads: making it needs a 90 MB model, too much to download for one story. How an upload sounds therefore depends on the device.
 - With no such voice, or if it fails or is blocked, the player says so and goes on with captions.
 
 The sound sets the pace: the recording's clock moves the picture, and with a device voice each scene waits for its last line and its drawing. After a pause the recording resumes exactly, and a device voice repeats the line it was in.
@@ -134,7 +140,7 @@ The examples are from the sample. The rules apply to any file.
 - Directors, shareholders and loans are as recorded in these filings, not confirmed as current.
 - One company is shown at a time. Only this JSON format is read.
 - A record near the 500-filing limit takes about 2 seconds to appear on a desktop, and could take 10 on a slow phone.
-- The main JavaScript is one bundle of about 273 kB gzipped. The film adds about 14 kB when it is first wanted, and the recording 653 kB if narration is turned on.
+- The main JavaScript is one bundle of about 276 kB gzipped. The film adds about 14 kB when it is first wanted, and the recording 613 kB if narration is turned on.
 - The film and its narration have been checked in Chrome on Windows only, not on a real phone, in Safari or with a screen reader.
 - On a very busy computer the voice can take several seconds to start. The picture waits for it, and says so. After 15 seconds without sound the story goes on with captions, and offers to try again.
 - The recording is matched with a browser feature that needs https or localhost. Elsewhere the sample is read by the device's voice.

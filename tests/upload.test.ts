@@ -80,9 +80,9 @@ describe('files that are usable but not tidy', () => {
 describe('what is said about other companies', () => {
   const lead = (input: unknown) => openingConclusion(reportFor(input))?.lead
   it.each([
-    [companies.growing, /grew 165.0% between FY 2018-19 and FY 2022-23/, /no loss in the five years/],
+    [companies.growing, /grew 165.0% between FY 2018-19 and FY 2022-23/, /no loss appears in the five years/],
     [companies.losing, /fell 50.0% between FY 2020-21 and FY 2022-23/, /a loss in all three years/],
-    [companies.oneYear, /growth cannot be worked out/, /no loss in the only year/],
+    [companies.oneYear, /growth cannot be worked out/, /is the only year with usable accounts and it shows a profit/],
     [companies.noAccounts, /no accounts, so revenue, profit and growth cannot be shown/, /Dev Roy/],
     [company(accounts('Z1', '2020-21', 0, -1), accounts('Z2', '2021-22', 0, -1)), /zero for both/, /a loss in both years/],
   ])('fits the record', (input, revenue, also) => {

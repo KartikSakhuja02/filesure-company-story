@@ -53,7 +53,7 @@ const hits = (texts: Rect[], a: Point, b: Point) => texts.some((t) =>
 /**
  * The line from under a claim to a side panel's edge, level with the filing shown. It curves straight
  * there when nothing is in the way. Otherwise it takes the nearest gap between the lines of text,
- * then follows the panel's edge.
+ * then follows the panel's edge. Where no gap is wide enough there is no line, and the panel does without it.
  */
 export function sideLine({ claim, y, dock, edge, end, texts }: { claim: Rect; y: number; dock: 'left' | 'right'; edge: number; end: number; texts: Rect[] }): string {
   const [far, near] = dock === 'left' ? [claim.right, claim.left - 8] : [claim.left, claim.right + 8]
@@ -84,5 +84,5 @@ export function sideLine({ claim, y, dock, edge, end, texts }: { claim: Rect; y:
       if (!hits(texts, [x, from], [x, level]) && !hits(texts, [x, level], [edge, level])) return `M${from === y ? far : near} ${from} H${x} V${level} H${edge} V${end}`
     }
   }
-  return direct
+  return ''
 }
